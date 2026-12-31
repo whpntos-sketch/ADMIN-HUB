@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ADMINHUB — Internal Operations</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --primary: #0f294a;
+      --accent: #1d6fa5;
+      --accent-soft: #e6f0f8;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --ok: #15803d;
+      --err: #b91c1c;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 72px;
+    }
+    button, input, select, textarea { font: inherit; }
+    button {
+      border: 0; border-radius: 10px;
+      background: var(--accent); color: #fff;
+      padding: 11px 16px; cursor: pointer; font-weight: 600;
+      min-height: 42px;
+    }
+    button.secondary { background: var(--accent-soft); color: var(--primary); }
+    button.danger { background: var(--err); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    input, select, textarea {
+      width: 100%; border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px; background: #fff;
+      min-height: 42px;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid var(--accent); border-color: transparent;
+    }
+    label { display: block; font-size: 13px; color: var(--muted); margin: 8px 0 4px; font-weight: 600; }
+
+    /* Login */
+    #loginView {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .login-card {
+      width: 100%; max-width: 390px; background: var(--surface);
+      padding: 28px 22px; border-radius: 16px; box-shadow: 0 10px 30px rgba(15,41,74,.10);
+    }
+    .login-card h1 { margin: 0 0 4px; color: var(--primary); font-size: 24px; }
+    .muted { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+
+    /* App Shell */
+    #appView { display: none; }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: var(--primary); color: #fff;
+      padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .brand { font-weight: 700; font-size: 16px; letter-spacing: .3px; }
+    .user-chip { font-size: 12px; opacity: .9; }
+    main { max-width: 980px; margin: 0 auto; padding: 14px; }
+    .card {
+      background: var(--surface); border-radius: var(--radius);
+      padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(15,41,74,.05);
+    }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .kpi h2 { margin: 4px 0 0; font-size: 24px; color: var(--primary); }
+    .kpi span { font-size: 12px; color: var(--muted); }
+    .form-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    @media (min-width: 680px) {
+      .kpi-grid { grid-template-columns: repeat(4, 1fr); }
+      .form-grid { grid-template-columns: repeat(2, 1fr); }
+      body { padding-bottom: 16px; }
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { color: var(--muted); font-weight: 600; background: #f8fafc; }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; background: var(--accent-soft); color: var(--primary);
+    }
+    .msg { font-size: 13px; margin: 8px 0; min-height: 18px; }
+    .msg.ok { color: var(--ok); }
+    .msg.err { color: var(--err); }
+
+    /* Bottom Navigation Mobile */
+    nav.bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+      background: #fff; border-top: 1px solid var(--border);
+      display: flex; overflow-x: auto; gap: 4px; padding: 6px;
+    }
+    nav.bottom-nav button {
+      flex: 1 0 auto; min-width: 72px; padding: 8px 10px; min-height: 44px;
+      background: transparent; color: var(--muted); font-size: 12px; font-weight: 600;
+    }
+    nav.bottom-nav button.active { background: var(--accent-soft); color: var(--primary); }
+
+    /* Print A4 */
+    #printArea { display: none; }
+    @media print {
+      body { background: #fff; padding: 0; }
+      header, nav.bottom-nav, main, #loginView { display: none !important; }
+      #printArea { display: block !important; padding: 18mm; color: #000; }
+      @page { size: A4; margin: 12mm; }
+    }
+  </style>
+</head>
+<body>
+
+<section id="loginView">
+  <div class="login-card">
+    <h1>ADMINHUB</h1>
+    <p class="muted">Internal Administration &amp; Operations</p>
+    <form id="loginForm">
+      <label for="loginUser">Username</label>
+      <input id="loginUser" name="username" autocomplete="username" placeholder="Contoh: SUMARTA" required>
+      <label for="loginPass">Password</label>
+      <input id="loginPass" name="password" type="password" autocomplete="current-password" placeholder="Masukkan password" required>
+      <p id="loginErr" class="msg err" role="alert"></p>
+      <button type="submit" style="width:100%" id="loginBtn">Masuk</button>
+    </form>
+  </div>
+</section>
+
+<div id="appView">
+  <header>
+    <div>
+      <div class="brand">ADMINHUB V1.0</div>
+      <div class="user-chip" id="whoLabel"></div>
+    </div>
+    <button class="secondary" id="logoutBtn" style="padding:6px 12px;min-height:36px">Keluar</button>
+  </header>
+
+  <main>
+    <p id="notice" class="msg ok" aria-live="polite"></p>
+    <div id="pageContent"></div>
+  </main>
+
+  <nav class="bottom-nav" id="bottomNav">
+    <button data-page="dashboard" class="active">Dashboard</button>
+    <button data-page="quotation">Penawaran</button>
+    <button data-page="bast">BAST</button>
+    <button data-page="calc">Kalkulator</button>
+    <button data-page="customers">Pelanggan</button>
+    <button data-page="products">Barang</button>
+    <button data-page="history">History</button>
+    <button data-page="audit" id="navAudit">Audit</button>
+    <button data-page="users" id="navUsers">Users</button>
+  </nav>
+</div>
+
+<div id="printArea"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // === WAJIB GANTI DENGAN URL WEB APP GAS ANDA ===
+  const API_URL = https://script.google.com/macros/s/AKfycbzEGvzWtY0Jdobo1Ucf6eJT7Wr8jF1lAMKeSEtCGDVEoSQ4Fll8-aeokM-XooL2hlhh/exec;
+
+  let token = localStorage.getItem('ah_token') || '';
+  let profile = JSON.parse(localStorage.getItem('ah_user') || 'null');
+  let stats = {};
+
+  const $ = s => document.querySelector(s);
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const rp = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+
+  async function api(action, payload = {}) {
+    if (API_URL.includes('GANTI_DENGAN_DEPLOYMENT_ID')) {
+      throw new Error('API_URL di index.html belum diisi URL Web App GAS Anda.');
+    }
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ token, action, payload })
+    });
+    const json = await res.json();
+    if (!json.ok) {
+      if (String(json.error).includes('Sesi')) logout();
+      throw new Error(json.error || 'Terjadi kesalahan server');
+    }
+    return json.data;
+  }
+
+  function showNotice(text, isErr = false) {
+    const el = $('#notice');
+    el.textContent = text;
+    el.className = 'msg ' + (isErr ? 'err' : 'ok');
+  }
+
+  function logout() {
+    if (token) fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token, action: 'auth.logout' }) }).catch(() => {});
+    token = ''; profile = null;
+    localStorage.removeItem('ah_token');
+    localStorage.removeItem('ah_user');
+    $('#appView').style.display = 'none';
+    $('#loginView').style.display = 'flex';
+  }
+
+  function printDocument(title, number, customer, bodyHtml) {
+    $('#printArea').innerHTML = `
+      <div style="border-bottom:2px solid #0f294a;padding-bottom:10px;margin-bottom:16px;display:flex;justify-content:space-between">
+        <div>
+          <h2 style="margin:0;color:#0f294a">${esc(title)}</h2>
+          <div style="font-size:12px;color:#555">ADMINHUB Internal Document</div>
+        </div>
+        <div style="text-align:right;font-size:13px">
+          <strong>No: ${esc(number)}</strong><br>
+          Tanggal: ${new Date().toLocaleDateString('id-ID')}
+        </div>
+      </div>
+      <p><strong>Kepada / Pihak:</strong> ${esc(customer)}</p>
+      ${bodyHtml}
+      <div style="margin-top:40px;display:flex;justify-content:space-between;font-size:13px">
+        <div style="text-align:center;width:180px">Dibuat oleh,<br><br><br><u>${esc(profile?.name || '')}</u></div>
+        <div style="text-align:center;width:180px">Disetujui / Diterima,<br><br><br><u>__________________</u></div>
+      </div>
+    `;
+    window.print();
+  }
+
+  async function enterApp() {
+    try {
+      const boot = await api('bootstrap');
+      profile = boot.user;
+      stats = boot.stats;
+      localStorage.setItem('ah_user', JSON.stringify(profile));
+      $('#loginView').style.display = 'none';
+      $('#appView').style.display = 'block';
+      $('#whoLabel').textContent = `${profile.name} (${profile.role})`;
+      $('#navUsers').style.display = profile.role === 'SUPER_ADMIN' ? '' : 'none';
+      $('#navAudit').style.display = ['SUPER_ADMIN', 'ADMIN', 'SUPERVISOR'].includes(profile.role) ? '' : 'none';
+      renderPage('dashboard');
+    } catch (e) {
+      logout();
+      $('#loginErr').textContent = e.message;
+    }
+  }
+
+  async function renderPage(page) {
+    showNotice('');
+    document.querySelectorAll('#bottomNav button').forEach(b => b.classList.toggle('active', b.dataset.page === page));
+    const c = $('#pageContent');
+    c.innerHTML = '<div class="card muted">Memuat data...</div>';
+
+    try {
+      if (page === 'dashboard') {
+        const boot = await api('bootstrap');
+        stats = boot.stats;
+        c.innerHTML = `
+          <div class="kpi-grid">
+            <div class="card kpi"><span>Dokumen Tercatat</span><h2>${stats.documents}</h2></div>
+            <div class="card kpi"><span>Pelanggan</span><h2>${stats.customers}</h2></div>
+            <div class="card kpi"><span>Master Barang</span><h2>${stats.products}</h2></div>
+            <div class="card kpi"><span>Total Pengguna</span><h2>${stats.users}</h2></div>
+          </div>
+          <div class="card">
+            <h3 style="margin-top:0">Aksi Cepat</h3>
+            <div class="form-grid">
+              <button onclick="document.querySelector('[data-page=quotation]').click()">+ Penawaran Harga</button>
+              <button onclick="document.querySelector('[data-page=bast]').click()" class="secondary">+ Berita Acara (BAST)</button>
+              <button onclick="document.querySelector('[data-page=calc]').click()" class="secondary">Kalkulator Nilai</button>
+              <button onclick="document.querySelector('[data-page=history]').click()" class="secondary">Lihat History &amp; PDF</button>
+            </div>
+          </div>`;
+        return;
+      }
+
+      if (page === 'quotation') {
+        c.innerHTML = `
+          <div class="card">
+            <h3 style="margin-top:0">Buat Penawaran Harga</h3>
+            <form id="qForm">
+              <div class="form-grid">
+                <div><label>Nama Pelanggan</label><input name="customer_name" required></div>
+                <div><label>Perihal / Model Unit</label><input name="title" required placeholder="Contoh: Service AC Split 1PK"></div>
+                <div><label>Item / Deskripsi</label><input name="item_desc" required placeholder="Nama part atau jasa"></div>
+                <div><label>Qty</label><input name="qty" type="number" min="1" value="1" required></div>
+                <div><label>Harga Satuan (Rp)</label><input name="price" type="number" min="0" required></div>
+                <div><label>Biaya Tambahan / Kunjungan (Rp)</label><input name="fee" type="number" min="0" value="0"></div>
+              </div>
+              <p class="muted" id="qPreview">Estimasi Total: Rp 0</p>
+              <button type="submit">Simpan &amp; Siapkan PDF</button>
+            </form>
+          </div>`;
+        const f = $('#qForm');
+        const calc = () => {
+          const t = (Number(f.qty.value || 0) * Number(f.price.value || 0)) + Number(f.fee.value || 0);
+          $('#qPreview').textContent = 'Estimasi Total: ' + rp(t);
+          return t;
+        };
+        f.addEventListener('input', calc);
+        f.addEventListener('submit', async e => {
+          e.preventDefault();
+          const total = calc();
+          const d = Object.fromEntries(new FormData(f));
+          const res = await api('documents.save', { type: 'QUOTATION', customer_name: d.customer_name, title: d.title, total_amount: total, data: d });
+          showNotice('Penawaran tersimpan: ' + res.number);
+          printDocument('PENAWARAN HARGA', res.number, d.customer_name, `
+            <table><thead><tr><th>Deskripsi</th><th>Qty</th><th>Harga</th><th>Biaya Tambahan</th><th>Total</th></tr></thead>
+            <tbody><tr><td>${esc(d.item_desc)}</td><td>${esc(d.qty)}</td><td>${rp(d.price)}</td><td>${rp(d.fee)}</td><td><strong>${rp(total)}</strong></td></tr></tbody></table>
+          `);
+        });
+        return;
+      }
+
+      if (page === 'bast') {
+        c.innerHTML = `
+          <div class="card">
+            <h3 style="margin-top:0">Buat Surat Berita Acara (BAST)</h3>
+            <form id="bForm">
+              <div class="form-grid">
+                <div><label>Nama Pihak / Pelanggan</label><input name="customer_name" required></div>
+                <div><label>Perihal / Judul BAST</label><input name="title" required placeholder="Serah Terima Pekerjaan"></div>
+              </div>
+              <label>Isi / Keterangan Pekerjaan</label>
+              <textarea name="notes" rows="4" required placeholder="Tuliskan detail barang/pekerjaan yang diserahterimakan..."></textarea>
+              <br><br>
+              <button type="submit">Simpan &amp; Cetak PDF</button>
+            </form>
+          </div>`;
+        $('#bForm').addEventListener('submit', async e => {
+          e.preventDefault();
+          const d = Object.fromEntries(new FormData(e.target));
+          const res = await api('documents.save', { type: 'BAST', customer_name: d.customer_name, title: d.title, total_amount: 0, data: d });
+          showNotice('BAST tersimpan: ' + res.number);
+          printDocument('BERITA ACARA SERAH TERIMA', res.number, d.customer_name, `
+            <p><strong>Perihal:</strong> ${esc(d.title)}</p>
+            <p style="white-space:pre-wrap;line-height:1.6">${esc(d.notes)}</p>
+          `);
+        });
+        return;
+      }
+
+      if (page === 'calc') {
+        c.innerHTML = `
+          <div class="card">
+            <h3 style="margin-top:0">Kalkulator Nilai / Depresiasi</h3>
+            <form id="cForm">
+              <div class="form-grid">
+                <div><label>Nama Pelanggan / Unit</label><input name="customer_name" required></div>
+                <div><label>Nama Barang / Model</label><input name="title" required></div>
+                <div><label>Harga Beli Awal (Rp)</label><input name="purchase_price" type="number" min="0" required></div>
+                <div><label>Persentase Penyusutan (%)</label><input name="rate" type="number" min="0" max="100" value="20" required></div>
+              </div>
+              <p class="muted" id="cPreview">Nilai Sisa: Rp 0</p>
+              <button type="submit">Simpan &amp; Cetak PDF</button>
+            </form>
+          </div>`;
+        const f = $('#cForm');
+        const calc = () => {
+          const buy = Number(f.purchase_price.value || 0);
+          const rate = Number(f.rate.value || 0);
+          const residual = Math.max(0, buy - (buy * rate / 100));
+          $('#cPreview').textContent = `Nilai Sisa: ${rp(residual)} (Susut ${rate}%)`;
+          return residual;
+        };
+        f.addEventListener('input', calc);
+        f.addEventListener('submit', async e => {
+          e.preventDefault();
+          const residual = calc();
+          const d = Object.fromEntries(new FormData(f));
+          const res = await api('documents.save', { type: 'CALC', customer_name: d.customer_name, title: d.title, total_amount: residual, data: { ...d, residual } });
+          showNotice('Kalkulasi tersimpan: ' + res.number);
+          printDocument('HASIL KALKULASI NILAI', res.number, d.customer_name, `
+            <table><tbody>
+              <tr><th>Model / Unit</th><td>${esc(d.title)}</td></tr>
+              <tr><th>Harga Awal</th><td>${rp(d.purchase_price)}</td></tr>
+              <tr><th>Penyusutan</th><td>${esc(d.rate)}%</td></tr>
+              <tr><th>Nilai Sisa Akhir</th><td><strong>${rp(residual)}</strong></td></tr>
+            </tbody></table>
+          `);
+        });
+        return;
+      }
+
+      if (page === 'customers') {
+        const rows = await api('customers.list');
+        c.innerHTML = `
+          <div class="card">
+            <h3 style="margin-top:0">Tambah Pelanggan</h3>
+            <form id="custForm" class="form-grid">
+              <input name="name" placeholder="Nama pelanggan *" required>
+              <input name="phone" placeholder="No. Telepon">
+              <input name="email" type="email" placeholder="Email (opsional)">
+              <input name="address" placeholder="Alamat">
+              <button type="submit">Simpan Pelanggan</button>
+            </form>
+          </div>
+          ${makeTable(rows, ['name', 'phone', 'email', 'address', 'created_by'])}`;
+        $('#custForm').addEventListener('submit', async e => {
+          e.preventDefault();
+          await api('customers.add', Object.fromEntries(new FormData(e.target)));
+          showNotice('Pelanggan ditambahkan');
+          renderPage('customers');
+        });
+        return;
+      }
+
+      if (page === 'products') {
+        const rows = await api('products.list');
+        const canAdd = ['SUPER_ADMIN', 'ADMIN'].includes(profile.role);
+        c.innerHTML = (canAdd ? `
+          <div class="card">
+            <h3 style="margin-top:0">Tambah Barang / Jasa</h3>
+            <form id="prodForm" class="form-grid">
+              <input name="part_no" placeholder="Kode / Part No *" required>
+              <input name="name" placeholder="Nama Barang/Jasa *" required>
+              <input name="price" type="number" min="0" placeholder="Harga (Rp) *" required>
+              <button type="submit">Simpan Barang</button>
+            </form>
+          </div>` : '') + makeTable(rows, ['part_no', 'name', 'price', 'created_by']);
+        const pf = $('#prodForm');
+        if (pf) pf.addEventListener('submit', async e => {
+          e.preventDefault();
+          await api('products.add', Object.fromEntries(new FormData(pf)));
+          showNotice('Barang ditambahkan');
+          renderPage('products');
+        });
+        return;
+      }
+
+      if (page === 'history') {
+        const rows = await api('documents.list');
+        c.innerHTML = `<div class="card"><h3 style="margin-top:0">History Dokumen</h3>
+          <div class="table-wrap"><table>
+            <thead><tr><th>No. Dokumen</th><th>Tipe</th><th>Pelanggan</th><th>Total</th><th>Oleh</th><th>Aksi</th></tr></thead>
+            <tbody>${rows.length ? rows.map((r, i) => `
+              <tr>
+                <td><strong>${esc(r.number)}</strong></td>
+                <td><span class="badge">${esc(r.type)}</span></td>
+                <td>${esc(r.customer_name)}</td>
+                <td>${rp(r.total_amount)}</td>
+                <td>${esc(r.created_by)}</td>
+                <td><button class="secondary" style="padding:4px 10px;min-height:32px" data-print="${i}">PDF</button></td>
+              </tr>`).join('') : '<tr><td colspan="6" class="muted">Belum ada dokumen.</td></tr>'}
+            </tbody>
+          </table></div></div>`;
+        c.querySelectorAll('[data-print]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const r = rows[Number(btn.dataset.print)];
+            const d = JSON.parse(r.data_json || '{}');
+            printDocument(r.type + ' — ' + r.title, r.number, r.customer_name, `<p><strong>Total:</strong> ${rp(r.total_amount)}</p><pre style="white-space:pre-wrap;font-family:inherit">${esc(d.notes || d.item_desc || '')}</pre>`);
+          });
+        });
+        return;
+      }
+
+      if (page === 'audit') {
+        const rows = await api('audit.list');
+        c.innerHTML = `<div class="card"><h3 style="margin-top:0">Audit Trail</h3>` +
+          makeTable(rows, ['timestamp', 'username', 'role', 'action', 'target']) + `</div>`;
+        return;
+      }
+
+      if (page === 'users') {
+        const rows = await api('users.list');
+        c.innerHTML = `
+          <div class="card">
+            <h3 style="margin-top:0">Tambah / Ubah User (Superadmin)</h3>
+            <form id="uForm" class="form-grid">
+              <input name="username" placeholder="Username *" required>
+              <input name="password" type="password" placeholder="Password (isi untuk baru/reset)">
+              <input name="name" placeholder="Nama Lengkap">
+              <input name="email" type="email" placeholder="Email log (opsional)">
+              <select name="role">
+                <option>STAFF</option><option>SUPERVISOR</option><option>ADMIN</option><option>SUPER_ADMIN</option>
+              </select>
+              <select name="status"><option>ACTIVE</option><option>INACTIVE</option></select>
+              <button type="submit">Simpan User</button>
+            </form>
+          </div>` + makeTable(rows, ['username', 'name', 'role', 'status', 'email']);
+        $('#uForm').addEventListener('submit', async e => {
+          e.preventDefault();
+          await api('users.save', Object.fromEntries(new FormData(e.target)));
+          showNotice('Data user tersimpan');
+          renderPage('users');
+        });
+      }
+    } catch (e) {
+      c.innerHTML = `<div class="card msg err">${esc(e.message)}</div>`;
+    }
+  }
+
+  function makeTable(rows, cols) {
+    if (!rows.length) return '<div class="card muted">Belum ada data.</div>';
+    return `<div class="card table-wrap"><table>
+      <thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead>
+      <tbody>${rows.map(r => `<tr>${cols.map(c => `<td>${esc(c === 'price' ? rp(r[c]) : r[c])}</td>`).join('')}</tr>`).join('')}</tbody>
+    </table></div>`;
+  }
+
+  $('#loginForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = $('#loginBtn');
+    btn.disabled = true; $('#loginErr').textContent = '';
+    try {
+      const res = await api('auth.login', Object.fromEntries(new FormData(e.target)));
+      token = res.token;
+      localStorage.setItem('ah_token', token);
+      await enterApp();
+    } catch (err) {
+      $('#loginErr').textContent = err.message;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $('#logoutBtn').addEventListener('click', logout);
+  $('#bottomNav').addEventListener('click', e => {
+    if (e.target.dataset.page) renderPage(e.target.dataset.page);
+  });
+
+  if (token) enterApp();
+})();
+</script>
+</body>
+</html>
