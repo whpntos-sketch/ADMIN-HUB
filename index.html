@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>ADMINHUB — Internal Operations</title>
+  <title>ADMINHUB V1.3 — Internal Operations</title>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -11,6 +11,7 @@
       --primary: #0f294a;
       --accent: #1d6fa5;
       --accent-soft: #e6f0f8;
+      --lg-red: #a50034;
       --text: #1e293b;
       --muted: #64748b;
       --border: #e2e8f0;
@@ -24,7 +25,6 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding-bottom: 72px;
     }
     button, input, select, textarea { font: inherit; }
     button {
@@ -57,16 +57,77 @@
     .login-card h1 { margin: 0 0 4px; color: var(--primary); font-size: 24px; }
     .muted { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
 
-    /* App Shell */
+    /* Admin Dashboard + Navigation Drawer */
     #appView { display: none; }
-    header {
-      position: sticky; top: 0; z-index: 20;
-      background: var(--primary); color: #fff;
-      padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    .drawer-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5);
+      z-index: 40; opacity: 0; pointer-events: none; transition: opacity .2s ease;
     }
-    .brand { font-weight: 700; font-size: 16px; letter-spacing: .3px; }
-    .user-chip { font-size: 12px; opacity: .9; }
-    main { max-width: 980px; margin: 0 auto; padding: 14px; }
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+
+    aside.drawer {
+      position: fixed; top: 0; left: 0; bottom: 0; width: 256px; z-index: 50;
+      background: #0f172a; color: #cbd5e1;
+      display: flex; flex-direction: column;
+      transform: translateX(-100%); transition: transform .22s ease;
+      box-shadow: 4px 0 24px rgba(0, 0, 0, 0.18);
+    }
+    aside.drawer.open { transform: translateX(0); }
+
+    .drawer-brand {
+      padding: 16px 18px; border-bottom: 1px solid rgba(255,255,255,.08);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .drawer-brand .logo { font-weight: 800; font-size: 16px; color: #fff; letter-spacing: .4px; }
+    .drawer-brand .ver { font-size: 11px; color: #94a3b8; }
+    .drawer-close {
+      background: transparent; color: #94a3b8; padding: 4px 8px; min-height: 32px; font-size: 18px;
+    }
+
+    .drawer-nav { flex: 1; overflow-y: auto; padding: 10px 10px 16px; }
+    .nav-group {
+      font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
+      color: #64748b; padding: 12px 10px 4px;
+    }
+    .drawer-nav button {
+      width: 100%; display: flex; align-items: center; gap: 10px;
+      background: transparent; color: #cbd5e1; text-align: left;
+      padding: 10px 12px; min-height: 40px; border-radius: 8px;
+      font-size: 13.5px; font-weight: 500; margin-bottom: 2px;
+    }
+    .drawer-nav button:hover { background: rgba(255,255,255,.06); color: #fff; }
+    .drawer-nav button.active { background: #1d6fa5; color: #fff; font-weight: 600; }
+
+    .drawer-footer {
+      padding: 12px 14px; border-top: 1px solid rgba(255,255,255,.08);
+      font-size: 12px; background: rgba(0,0,0,.15);
+    }
+    .drawer-user { color: #f8fafc; font-weight: 600; margin-bottom: 2px; }
+    .drawer-role { color: #94a3b8; font-size: 11px; margin-bottom: 10px; }
+
+    .app-shell { min-height: 100vh; display: flex; flex-direction: column; }
+    header.topbar {
+      position: sticky; top: 0; z-index: 30;
+      background: #ffffff; color: var(--primary);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 10px; }
+    .hamburger {
+      background: var(--accent-soft); color: var(--primary);
+      padding: 6px 11px; min-height: 38px; border-radius: 8px; font-size: 18px; line-height: 1;
+    }
+    .topbar-title { font-weight: 700; font-size: 15px; color: var(--primary); }
+    .user-chip { font-size: 12px; color: var(--muted); font-weight: 600; }
+    main { width: 100%; max-width: 1120px; margin: 0 auto; padding: 16px; }
+
+    @media (min-width: 900px) {
+      aside.drawer { transform: translateX(0); box-shadow: none; }
+      .drawer-backdrop { display: none !important; }
+      .drawer-close, .hamburger { display: none; }
+      .app-shell { margin-left: 256px; }
+    }
+
     .card {
       background: var(--surface); border-radius: var(--radius);
       padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(15,41,74,.05);
@@ -75,10 +136,16 @@
     .kpi h2 { margin: 4px 0 0; font-size: 24px; color: var(--primary); }
     .kpi span { font-size: 12px; color: var(--muted); }
     .form-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    .part-row {
+      display: grid; grid-template-columns: 1fr 1.6fr 70px 1fr; gap: 6px;
+      margin-bottom: 8px; align-items: center;
+    }
+    @media (max-width: 600px) {
+      .part-row { grid-template-columns: 1fr 1fr; background: #f8fafc; padding: 8px; border-radius: 8px; border: 1px solid var(--border); }
+    }
     @media (min-width: 680px) {
       .kpi-grid { grid-template-columns: repeat(4, 1fr); }
       .form-grid { grid-template-columns: repeat(2, 1fr); }
-      body { padding-bottom: 16px; }
     }
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -91,26 +158,62 @@
     .msg { font-size: 13px; margin: 8px 0; min-height: 18px; }
     .msg.ok { color: var(--ok); }
     .msg.err { color: var(--err); }
-
-    /* Bottom Navigation Mobile */
-    nav.bottom-nav {
-      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
-      background: #fff; border-top: 1px solid var(--border);
-      display: flex; overflow-x: auto; gap: 4px; padding: 6px;
+    .summary-box {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; margin: 12px 0; font-size: 13px;
     }
-    nav.bottom-nav button {
-      flex: 1 0 auto; min-width: 72px; padding: 8px 10px; min-height: 44px;
-      background: transparent; color: var(--muted); font-size: 12px; font-weight: 600;
-    }
-    nav.bottom-nav button.active { background: var(--accent-soft); color: var(--primary); }
+    .summary-row { display: flex; justify-content: space-between; padding: 3px 0; }
+    .summary-row.total { font-weight: 700; font-size: 15px; border-top: 1px solid #cbd5e1; padding-top: 6px; margin-top: 4px; color: var(--primary); }
 
-    /* Print A4 */
+    /* === PRINT TEMPLATE A4 (LG SERVICE DENPASAR) === */
     #printArea { display: none; }
     @media print {
-      body { background: #fff; padding: 0; }
-      header, nav.bottom-nav, main, #loginView { display: none !important; }
-      #printArea { display: block !important; padding: 18mm; color: #000; }
-      @page { size: A4; margin: 12mm; }
+      body { background: #fff !important; padding: 0 !important; margin: 0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      aside.drawer, .drawer-backdrop, header.topbar, main, #loginView { display: none !important; }
+      .app-shell { margin-left: 0 !important; }
+      #printArea { display: block !important; color: #000; font-family: Arial, Helvetica, sans-serif; font-size: 11px; }
+      @page { size: A4; margin: 10mm 12mm; }
+
+      .lg-header { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+      .lg-logo-wrap { display: flex; align-items: center; gap: 6px; }
+      .lg-circle {
+        width: 48px; height: 48px; border-radius: 50%; background: #a50034; color: #fff;
+        display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700;
+        border: 2px solid #a50034;
+      }
+      .lg-word { font-size: 32px; font-weight: 700; color: #5f6368; letter-spacing: -1px; }
+      .lg-company { font-size: 10px; line-height: 1.35; }
+      .lg-company strong { font-size: 12.5px; color: #000; display: block; }
+
+      .meta-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 11.5px; }
+      .meta-table td { border: 0; padding: 2.5px 4px; vertical-align: top; }
+      .meta-table td.lbl { width: 145px; font-weight: 700; }
+      .meta-table td.col { width: 12px; }
+
+      .quo-title { text-align: center; margin: 10px 0 8px; }
+      .quo-title h2 { margin: 0; font-size: 14px; letter-spacing: .5px; text-transform: uppercase; }
+      .quo-title div { font-size: 11px; margin-top: 2px; }
+
+      .quo-grid { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 6px; }
+      .quo-grid th, .quo-grid td { border: 1px solid #000; padding: 5px 7px; }
+      .quo-grid .band { background: #595959 !important; color: #fff !important; text-align: center; font-weight: 700; font-size: 11px; padding: 6px; }
+      .quo-grid .subhead th { background: #fff; color: #000; text-align: center; font-weight: 700; }
+      .quo-grid td.center { text-align: center; }
+      .quo-grid td.right { text-align: right; font-variant-numeric: tabular-nums; }
+      .quo-grid td.bold { font-weight: 700; }
+      .quo-grid tr.part-line td { height: 22px; }
+
+      .quo-note { font-size: 9.2px; line-height: 1.35; margin: 5px 0 12px; }
+      .quo-body-text { font-size: 11px; line-height: 1.4; margin: 8px 0; }
+      .bank-table { border-collapse: collapse; margin: 10px 0 14px 42px; font-size: 11px; }
+      .bank-table td { border: 0; padding: 3px 6px; }
+      .bank-table td.lbl { width: 150px; font-weight: 700; }
+
+      .sig-row { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11px; }
+      .sig-left { width: 52%; }
+      .sig-right { width: 42%; text-align: center; }
+      .sig-space { height: 54px; }
+      .sig-stamp { color: #0b3d91; font-weight: 700; font-size: 10.5px; margin: 14px 0 22px; line-height: 1.3; }
     }
   </style>
 </head>
@@ -132,30 +235,57 @@
 </section>
 
 <div id="appView">
-  <header>
-    <div>
-      <div class="brand">ADMINHUB V1.0</div>
-      <div class="user-chip" id="whoLabel"></div>
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+  <aside class="drawer" id="drawer" aria-label="Navigasi Utama">
+    <div class="drawer-brand">
+      <div>
+        <div class="logo">ADMINHUB</div>
+        <div class="ver">v1.3 Final • Service Center</div>
+      </div>
+      <button class="drawer-close" id="drawerCloseBtn" aria-label="Tutup menu">✕</button>
     </div>
-    <button class="secondary" id="logoutBtn" style="padding:6px 12px;min-height:36px">Keluar</button>
-  </header>
 
-  <main>
-    <p id="notice" class="msg ok" aria-live="polite"></p>
-    <div id="pageContent"></div>
-  </main>
+    <div class="drawer-nav" id="drawerNav">
+      <div class="nav-group">Utama</div>
+      <button data-page="dashboard" class="active">📊 <span>Dashboard</span></button>
 
-  <nav class="bottom-nav" id="bottomNav">
-    <button data-page="dashboard" class="active">Dashboard</button>
-    <button data-page="quotation">Penawaran</button>
-    <button data-page="bast">BAST</button>
-    <button data-page="calc">Kalkulator</button>
-    <button data-page="customers">Pelanggan</button>
-    <button data-page="products">Barang</button>
-    <button data-page="history">History</button>
-    <button data-page="audit" id="navAudit">Audit</button>
-    <button data-page="users" id="navUsers">Users</button>
-  </nav>
+      <div class="nav-group">Dokumen</div>
+      <button data-page="quotation">🧾 <span>Penawaran Harga</span></button>
+      <button data-page="bast">📄 <span>Berita Acara (BAST)</span></button>
+      <button data-page="calc">🧮 <span>Kalkulator Depresiasi</span></button>
+      <button data-page="history">🗂️ <span>History &amp; PDF</span></button>
+
+      <div class="nav-group">Master Data</div>
+      <button data-page="customers">👥 <span>Pelanggan</span></button>
+      <button data-page="products">📦 <span>Barang &amp; Jasa</span></button>
+
+      <div class="nav-group" id="navGroupSystem">Sistem</div>
+      <button data-page="audit" id="navAudit">🛡️ <span>Audit Trail</span></button>
+      <button data-page="users" id="navUsers">⚙️ <span>Manajemen User</span></button>
+    </div>
+
+    <div class="drawer-footer">
+      <div class="drawer-user" id="drawerUserName">-</div>
+      <div class="drawer-role" id="drawerUserRole">-</div>
+      <button class="danger" id="logoutBtn" style="width:100%;min-height:36px;padding:6px 10px;font-size:12.5px">Keluar</button>
+    </div>
+  </aside>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="hamburger" id="menuBtn" aria-label="Buka menu">☰</button>
+        <div class="topbar-title" id="topbarTitle">Dashboard</div>
+      </div>
+      <div class="user-chip" id="whoLabel"></div>
+    </header>
+
+    <main>
+      <p id="notice" class="msg ok" aria-live="polite"></p>
+      <div id="pageContent"></div>
+    </main>
+  </div>
 </div>
 
 <div id="printArea"></div>
@@ -164,7 +294,7 @@
 (() => {
   'use strict';
 
-  // === URL WEB APP GAS  ===
+  // === WAJIB GANTI DENGAN URL WEB APP GAS ANDA ===
   const API_URL = "https://script.google.com/macros/s/AKfycbzEGvzWtY0Jdobo1Ucf6eJT7Wr8jF1lAMKeSEtCGDVEoSQ4Fll8-aeokM-XooL2hlhh/exec";
 
   let token = localStorage.getItem('ah_token') || '';
@@ -174,6 +304,14 @@
   const $ = s => document.querySelector(s);
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const rp = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+  const rp2 = n => Number(n || 0) === 0 ? '' : 'Rp' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const rp2Always = n => 'Rp' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  function formatIndoDate(iso) {
+    const d = iso ? new Date(iso) : new Date();
+    const bln = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+    return `${d.getDate()} ${bln[d.getMonth()]} ${d.getFullYear()}`;
+  }
 
   async function api(action, payload = {}) {
     if (API_URL.includes('GANTI_DENGAN_DEPLOYMENT_ID')) {
@@ -207,7 +345,129 @@
     $('#loginView').style.display = 'flex';
   }
 
-  function printDocument(title, number, customer, bodyHtml) {
+  function printQuotationLG(docNumber, d, createdAtIso) {
+    const items = Array.isArray(d.items) ? d.items : [];
+    const partRows = [];
+    for (let i = 0; i < 5; i++) {
+      const it = items[i];
+      if (it && (it.part_no || it.name)) {
+        const lineTotal = Number(it.qty || 1) * Number(it.price || 0);
+        partRows.push(`<tr class="part-line">
+          <td class="center">${i + 1}</td>
+          <td class="center">${esc(it.part_no)}</td>
+          <td>${esc(it.name)}</td>
+          <td class="center">${esc(it.qty || 1)}</td>
+          <td class="right">${rp2Always(lineTotal)}</td>
+        </tr>`);
+      } else {
+        partRows.push(`<tr class="part-line"><td class="center">${i + 1}</td><td></td><td></td><td></td><td></td></tr>`);
+      }
+    }
+
+    const partsTotal = Number(d.parts_total || 0);
+    const repair = Number(d.repair || 0);
+    const night = Number(d.night || 0);
+    const visit = Number(d.visit || 0);
+    const material = Number(d.material || 0);
+    const other = Number(d.other || 0);
+    const subtotal = Number(d.subtotal ?? (partsTotal + repair + night + visit + material + other));
+    const dpp = Number(d.dpp ?? (subtotal * 11 / 12));
+    const ppn = Number(d.ppn ?? (dpp * 0.12));
+    const grandTotal = Number(d.grand_total ?? (subtotal + ppn));
+    const signer = d.signer_name || profile?.name || 'BIMA PUTRA';
+
+    $('#printArea').innerHTML = `
+      <div class="lg-header">
+        <div class="lg-logo-wrap">
+          <div class="lg-circle">L</div>
+          <div class="lg-word">LG</div>
+        </div>
+        <div class="lg-company">
+          <strong>PT. LG Electronics Service Indonesia</strong>
+          <div>Direct Service Center</div>
+          <div>Jalan Cargo Permai No. 60 Ubung, Kec. Denpasar Utara, Kota Denpasar</div>
+          <div>Bali 80116</div>
+          <div>Telepon : ( 0361 ) 907 2228</div>
+        </div>
+      </div>
+
+      <table class="meta-table">
+        <tr><td class="lbl">Kepada</td><td class="col">:</td><td>${esc(d.customer_name)}</td></tr>
+        <tr><td class="lbl">Model</td><td class="col">:</td><td>${esc(d.model)}</td></tr>
+        <tr><td class="lbl">Serial Nomor</td><td class="col">:</td><td>${esc(d.serial)}</td></tr>
+        <tr><td class="lbl">Kerusakan</td><td class="col">:</td><td>${esc(d.issue)}</td></tr>
+        <tr><td class="lbl">Email</td><td class="col">:</td><td>${esc(d.email || '')}</td></tr>
+      </table>
+
+      <div class="quo-title">
+        <h2>PENAWARAN HARGA</h2>
+        <div>Nomor : ${esc(docNumber)}</div>
+      </div>
+
+      <div class="quo-body-text">Bersama ini kami sampaikan surat penawaran harga :</div>
+
+      <table class="quo-grid">
+        <thead>
+          <tr><th colspan="5" class="band">DAFTAR BIAYA SUKU CADANG DAN JASA PERBAIKAN</th></tr>
+          <tr class="subhead">
+            <th style="width:36px">No.</th>
+            <th style="width:130px">Nomor Part</th>
+            <th>Nama Part</th>
+            <th style="width:52px">Qty</th>
+            <th style="width:140px">Harga</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${partRows.join('')}
+          <tr><td colspan="4" class="bold">Biaya Suku Cadang</td><td class="right">${rp2(partsTotal)}</td></tr>
+          <tr><td colspan="4" class="bold">Biaya Reparasi</td><td class="right">${rp2(repair)}</td></tr>
+          <tr><td colspan="4" class="bold">Night Service</td><td class="right">${rp2(night)}</td></tr>
+          <tr><td colspan="4" class="bold">Biaya Kunjungan</td><td class="right">${rp2(visit)}</td></tr>
+          <tr><td colspan="4" class="bold">Biaya Material</td><td class="right">${rp2(material)}</td></tr>
+          <tr><td colspan="4" class="bold">Biaya Lain</td><td class="right">${rp2(other)}</td></tr>
+          <tr><td colspan="4" class="right bold">Total</td><td class="right">${rp2Always(subtotal)}</td></tr>
+          <tr><td colspan="4" class="right bold">DPP</td><td class="right">${rp2Always(dpp)}</td></tr>
+          <tr><td colspan="4" class="right bold">PPN 12%</td><td class="right">${rp2Always(ppn)}</td></tr>
+          <tr><td colspan="4" class="right bold">Jumlah Akhir</td><td class="right bold">${rp2Always(grandTotal)}</td></tr>
+        </tbody>
+      </table>
+
+      <div class="quo-note">
+        <strong>*Catatan :</strong> Harga berlaku 1 Bulan dan dapat berubah sewaktu waktu. Garansi perbaikan 1 ( satu ) bulan untuk kerusakan part yang sama. Jika terjadi pembatalan akan dikenakan biaya Diagnosis + Visit fee , Penawaran berlaku maksimal 14 hari sejak diterbitkan dan tertera harga penawaran per unit.
+      </div>
+
+      <div class="quo-body-text">
+        Jika setuju mohon untuk menandatangani surat penawaran ini dan dikirim kembali. Pembayaran dilakukan setelah proses perbaikan selesai dengan transfer di hari yang sama ke rekening berikut :
+      </div>
+
+      <table class="bank-table">
+        <tr><td class="lbl">Nama Akun</td><td>: <strong>LGEID DENPASAR</strong></td></tr>
+        <tr><td class="lbl">Nomor Rekening</td><td>: <strong>3579-0101-761052</strong></td></tr>
+        <tr><td class="lbl">Nama Bank</td><td>: <strong>CIMB NIAGA</strong></td></tr>
+      </table>
+
+      <div class="quo-body-text">
+        Kami menunggu kabar baik dari Bapak atau Ibu secepatnya. Atas kerjasamanya yang baik kami ucapkan terima kasih.
+      </div>
+
+      <div class="sig-row">
+        <div class="sig-left">
+          <div>Denpasar, &nbsp; ${formatIndoDate(createdAtIso)}</div>
+          <div style="margin-top:8px;padding-left:62px">Hormat Kami,</div>
+          <div class="sig-stamp">PT. LG Electronics Service Indonesia<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Denpasar</div>
+          <div style="padding-left:62px"><strong>${esc(signer.toUpperCase())}</strong></div>
+        </div>
+        <div class="sig-right">
+          <div>Menyetujui</div>
+          <div class="sig-space" style="height:82px"></div>
+          <div><strong><u><em>Nama Jelas, Tanda tangan dan stempel</em></u></strong></div>
+        </div>
+      </div>
+    `;
+    window.print();
+  }
+
+  function printSimpleDocument(title, number, customer, bodyHtml) {
     $('#printArea').innerHTML = `
       <div style="border-bottom:2px solid #0f294a;padding-bottom:10px;margin-bottom:16px;display:flex;justify-content:space-between">
         <div>
@@ -216,7 +476,7 @@
         </div>
         <div style="text-align:right;font-size:13px">
           <strong>No: ${esc(number)}</strong><br>
-          Tanggal: ${new Date().toLocaleDateString('id-ID')}
+          Tanggal: ${formatIndoDate()}
         </div>
       </div>
       <p><strong>Kepada / Pihak:</strong> ${esc(customer)}</p>
@@ -224,6 +484,87 @@
       <div style="margin-top:40px;display:flex;justify-content:space-between;font-size:13px">
         <div style="text-align:center;width:180px">Dibuat oleh,<br><br><br><u>${esc(profile?.name || '')}</u></div>
         <div style="text-align:center;width:180px">Disetujui / Diterima,<br><br><br><u>__________________</u></div>
+      </div>
+    `;
+    window.print();
+  }
+
+  function printCalcDepreciation(docNumber, d, createdAtIso) {
+    const opts = Array.isArray(d.options) ? d.options : [];
+    const recIdx = Number(d.recommended_index ?? -1);
+
+    const optRows = opts.map((o, i) => {
+      const isRec = i === recIdx;
+      return `<tr style="${isRec ? 'background:#eef6ff;font-weight:700' : ''}">
+        <td class="center">${i + 1}</td>
+        <td>${esc(o.model || '-')}${isRec ? ' ★ (Rekomendasi)' : ''}</td>
+        <td class="right">${rp2Always(o.price)}</td>
+        <td class="right">${rp2Always(o.policy)}</td>
+        <td class="right">${rp2Always(o.payable)}</td>
+      </tr>`;
+    }).join('');
+
+    $('#printArea').innerHTML = `
+      <div class="lg-header">
+        <div class="lg-logo-wrap">
+          <div class="lg-circle">L</div>
+          <div class="lg-word">LG</div>
+        </div>
+        <div class="lg-company">
+          <strong>PT. LG Electronics Service Indonesia</strong>
+          <div>Direct Service Center</div>
+          <div>Jalan Cargo Permai No. 60 Ubung, Kec. Denpasar Utara, Kota Denpasar</div>
+          <div>Bali 80116 | Telepon : ( 0361 ) 907 2228</div>
+        </div>
+      </div>
+
+      <div class="quo-title">
+        <h2>PERHITUNGAN NILAI &amp; PENGGANTIAN UNIT</h2>
+        <div>Nomor : ${esc(docNumber)}</div>
+      </div>
+
+      <table class="meta-table">
+        <tr><td class="lbl">Nama Konsumen</td><td class="col">:</td><td>${esc(d.customer_name)}</td></tr>
+        <tr><td class="lbl">Model Unit</td><td class="col">:</td><td>${esc(d.model)}</td></tr>
+        <tr><td class="lbl">Serial Unit</td><td class="col">:</td><td>${esc(d.serial)}</td></tr>
+        <tr><td class="lbl">Harga Pembelian</td><td class="col">:</td><td>${rp2Always(d.purchase_price)}</td></tr>
+        <tr><td class="lbl">Tanggal Pembelian</td><td class="col">:</td><td>${esc(d.purchase_date)}</td></tr>
+        <tr><td class="lbl">Tanggal Laporan</td><td class="col">:</td><td>${esc(d.report_date)}</td></tr>
+        <tr><td class="lbl">Usia Pakai</td><td class="col">:</td><td>${esc(d.age_label)} (Koefisien Depresiasi a = ${esc(d.rate_a)})</td></tr>
+        <tr><td class="lbl">Nilai Unit (Depresiasi)</td><td class="col">:</td><td><strong>${rp2Always(d.unit_value)}</strong></td></tr>
+      </table>
+
+      <table class="quo-grid" style="margin-top:12px">
+        <thead>
+          <tr><th colspan="5" class="band">PILIHAN UNIT PENGGANTI</th></tr>
+          <tr class="subhead">
+            <th style="width:36px">No.</th>
+            <th>Model Unit Pengganti</th>
+            <th style="width:125px">Harga Unit</th>
+            <th style="width:115px">Kebijakan</th>
+            <th style="width:135px">Bayar Konsumen</th>
+          </tr>
+        </thead>
+        <tbody>${optRows}</tbody>
+      </table>
+
+      <div class="quo-note" style="margin-top:8px">
+        <strong>Rumus:</strong> Nilai Unit = (1 − a) × Harga Pembelian. Bayar Konsumen = Harga Unit Pengganti − (Nilai Unit + Kebijakan).<br>
+        <strong>Rekomendasi Ekonomis:</strong> ${recIdx >= 0 && opts[recIdx] ? esc(opts[recIdx].model) + ' — Total Bayar ' + rp2Always(opts[recIdx].payable) : '-'}
+      </div>
+
+      <div class="sig-row" style="margin-top:26px">
+        <div class="sig-left">
+          <div>Denpasar, &nbsp; ${formatIndoDate(createdAtIso)}</div>
+          <div style="margin-top:8px;padding-left:62px">Dibuat oleh,</div>
+          <div class="sig-space" style="height:64px"></div>
+          <div style="padding-left:62px"><strong>${esc(profile?.name || '')}</strong></div>
+        </div>
+        <div class="sig-right">
+          <div>Menyetujui</div>
+          <div class="sig-space" style="height:82px"></div>
+          <div><strong><u><em>Nama Jelas &amp; Tanda tangan</em></u></strong></div>
+        </div>
       </div>
     `;
     window.print();
@@ -238,8 +579,13 @@
       $('#loginView').style.display = 'none';
       $('#appView').style.display = 'block';
       $('#whoLabel').textContent = `${profile.name} (${profile.role})`;
-      $('#navUsers').style.display = profile.role === 'SUPER_ADMIN' ? '' : 'none';
-      $('#navAudit').style.display = ['SUPER_ADMIN', 'ADMIN', 'SUPERVISOR'].includes(profile.role) ? '' : 'none';
+      $('#drawerUserName').textContent = profile.name;
+      $('#drawerUserRole').textContent = profile.role;
+      const showAudit = ['SUPER_ADMIN', 'ADMIN', 'SUPERVISOR'].includes(profile.role);
+      const showUsers = profile.role === 'SUPER_ADMIN';
+      $('#navAudit').style.display = showAudit ? '' : 'none';
+      $('#navUsers').style.display = showUsers ? '' : 'none';
+      $('#navGroupSystem').style.display = (showAudit || showUsers) ? '' : 'none';
       renderPage('dashboard');
     } catch (e) {
       logout();
@@ -249,7 +595,21 @@
 
   async function renderPage(page) {
     showNotice('');
-    document.querySelectorAll('#bottomNav button').forEach(b => b.classList.toggle('active', b.dataset.page === page));
+    document.querySelectorAll('#drawerNav button').forEach(b => b.classList.toggle('active', b.dataset.page === page));
+    const pageTitles = {
+      dashboard: 'Dashboard',
+      quotation: 'Penawaran Harga',
+      bast: 'Berita Acara (BAST)',
+      calc: 'Kalkulator Depresiasi',
+      history: 'History & PDF',
+      customers: 'Master Pelanggan',
+      products: 'Master Barang & Jasa',
+      audit: 'Audit Trail',
+      users: 'Manajemen User'
+    };
+    const titleEl = $('#topbarTitle');
+    if (titleEl) titleEl.textContent = pageTitles[page] || 'ADMINHUB';
+
     const c = $('#pageContent');
     c.innerHTML = '<div class="card muted">Memuat data...</div>';
 
@@ -267,10 +627,10 @@
           <div class="card">
             <h3 style="margin-top:0">Aksi Cepat</h3>
             <div class="form-grid">
-              <button onclick="document.querySelector('[data-page=quotation]').click()">+ Penawaran Harga</button>
-              <button onclick="document.querySelector('[data-page=bast]').click()" class="secondary">+ Berita Acara (BAST)</button>
-              <button onclick="document.querySelector('[data-page=calc]').click()" class="secondary">Kalkulator Nilai</button>
-              <button onclick="document.querySelector('[data-page=history]').click()" class="secondary">Lihat History &amp; PDF</button>
+              <button onclick="document.querySelector('#drawerNav [data-page=quotation]').click()">+ Penawaran Harga LG</button>
+              <button onclick="document.querySelector('#drawerNav [data-page=bast]').click()" class="secondary">+ Berita Acara (BAST)</button>
+              <button onclick="document.querySelector('#drawerNav [data-page=calc]').click()" class="secondary">Kalkulator Depresiasi</button>
+              <button onclick="document.querySelector('#drawerNav [data-page=history]').click()" class="secondary">Lihat History &amp; PDF</button>
             </div>
           </div>`;
         return;
@@ -279,37 +639,104 @@
       if (page === 'quotation') {
         c.innerHTML = `
           <div class="card">
-            <h3 style="margin-top:0">Buat Penawaran Harga</h3>
+            <h3 style="margin-top:0">Buat Penawaran Harga (Template LG Denpasar)</h3>
             <form id="qForm">
               <div class="form-grid">
-                <div><label>Nama Pelanggan</label><input name="customer_name" required></div>
-                <div><label>Perihal / Model Unit</label><input name="title" required placeholder="Contoh: Service AC Split 1PK"></div>
-                <div><label>Item / Deskripsi</label><input name="item_desc" required placeholder="Nama part atau jasa"></div>
-                <div><label>Qty</label><input name="qty" type="number" min="1" value="1" required></div>
-                <div><label>Harga Satuan (Rp)</label><input name="price" type="number" min="0" required></div>
-                <div><label>Biaya Tambahan / Kunjungan (Rp)</label><input name="fee" type="number" min="0" value="0"></div>
+                <div><label>Kepada (Nama Pelanggan) *</label><input name="customer_name" required placeholder="Contoh: YUYUN"></div>
+                <div><label>Model Unit *</label><input name="model" required placeholder="Contoh: 75UR7550PSC"></div>
+                <div><label>Serial Nomor *</label><input name="serial" required placeholder="Contoh: 411INHZ6G969"></div>
+                <div><label>Kerusakan *</label><input name="issue" required placeholder="Contoh: PICTURE"></div>
+                <div><label>Email Pelanggan (opsional)</label><input name="email" type="email" placeholder="Kosongkan jika tidak ada"></div>
+                <div><label>Nama Penandatangan (Hormat Kami)</label><input name="signer_name" value="${esc(profile?.name || 'BIMA PUTRA')}"></div>
               </div>
-              <p class="muted" id="qPreview">Estimasi Total: Rp 0</p>
-              <button type="submit">Simpan &amp; Siapkan PDF</button>
+
+              <h4 style="margin:14px 0 6px">Daftar Suku Cadang (Maks. 5 Baris)</h4>
+              <div id="partsContainer">
+                ${[1,2,3,4,5].map(i => `
+                  <div class="part-row">
+                    <input name="p_no_${i}" placeholder="No. Part ${i}">
+                    <input name="p_name_${i}" placeholder="Nama Part ${i}">
+                    <input name="p_qty_${i}" type="number" min="1" value="${i === 1 ? 1 : ''}" placeholder="Qty">
+                    <input name="p_price_${i}" type="number" min="0" placeholder="Harga (Rp)">
+                  </div>
+                `).join('')}
+              </div>
+
+              <h4 style="margin:14px 0 6px">Biaya Jasa &amp; Lain-Lain</h4>
+              <div class="form-grid">
+                <div><label>Biaya Reparasi (Rp)</label><input name="repair" type="number" min="0" value="0"></div>
+                <div><label>Night Service (Rp)</label><input name="night" type="number" min="0" value="0"></div>
+                <div><label>Biaya Kunjungan (Rp)</label><input name="visit" type="number" min="0" value="0"></div>
+                <div><label>Biaya Material (Rp)</label><input name="material" type="number" min="0" value="0"></div>
+                <div><label>Biaya Lain (Rp)</label><input name="other" type="number" min="0" value="0"></div>
+              </div>
+
+              <div class="summary-box" id="qSummary">
+                <div class="summary-row"><span>Biaya Suku Cadang</span><span id="sParts">Rp0.00</span></div>
+                <div class="summary-row"><span>Total (Sebelum Pajak)</span><span id="sSub">Rp0.00</span></div>
+                <div class="summary-row"><span>DPP (11/12)</span><span id="sDpp">Rp0.00</span></div>
+                <div class="summary-row"><span>PPN 12%</span><span id="sPpn">Rp0.00</span></div>
+                <div class="summary-row total"><span>Jumlah Akhir</span><span id="sGrand">Rp0.00</span></div>
+              </div>
+
+              <button type="submit" style="width:100%">Simpan &amp; Cetak PDF (A4 LG Template)</button>
             </form>
           </div>`;
+
         const f = $('#qForm');
-        const calc = () => {
-          const t = (Number(f.qty.value || 0) * Number(f.price.value || 0)) + Number(f.fee.value || 0);
-          $('#qPreview').textContent = 'Estimasi Total: ' + rp(t);
-          return t;
+        const compute = () => {
+          const items = [];
+          let partsTotal = 0;
+          for (let i = 1; i <= 5; i++) {
+            const part_no = f[`p_no_${i}`].value.trim();
+            const name = f[`p_name_${i}`].value.trim();
+            const qty = Number(f[`p_qty_${i}`].value || 1);
+            const price = Number(f[`p_price_${i}`].value || 0);
+            if (part_no || name || price > 0) {
+              items.push({ part_no, name, qty, price });
+              partsTotal += qty * price;
+            }
+          }
+          const repair = Number(f.repair.value || 0);
+          const night = Number(f.night.value || 0);
+          const visit = Number(f.visit.value || 0);
+          const material = Number(f.material.value || 0);
+          const other = Number(f.other.value || 0);
+          const subtotal = partsTotal + repair + night + visit + material + other;
+          const dpp = subtotal * 11 / 12;
+          const ppn = dpp * 0.12;
+          const grand_total = subtotal + ppn;
+
+          $('#sParts').textContent = rp2Always(partsTotal);
+          $('#sSub').textContent = rp2Always(subtotal);
+          $('#sDpp').textContent = rp2Always(dpp);
+          $('#sPpn').textContent = rp2Always(ppn);
+          $('#sGrand').textContent = rp2Always(grand_total);
+          return { items, parts_total: partsTotal, repair, night, visit, material, other, subtotal, dpp, ppn, grand_total };
         };
-        f.addEventListener('input', calc);
+
+        f.addEventListener('input', compute);
         f.addEventListener('submit', async e => {
           e.preventDefault();
-          const total = calc();
-          const d = Object.fromEntries(new FormData(f));
-          const res = await api('documents.save', { type: 'QUOTATION', customer_name: d.customer_name, title: d.title, total_amount: total, data: d });
+          const calc = compute();
+          const data = {
+            customer_name: f.customer_name.value.trim(),
+            model: f.model.value.trim(),
+            serial: f.serial.value.trim(),
+            issue: f.issue.value.trim(),
+            email: f.email.value.trim(),
+            signer_name: f.signer_name.value.trim(),
+            ...calc
+          };
+          const res = await api('documents.save', {
+            type: 'QUOTATION',
+            customer_name: data.customer_name,
+            title: `${data.model} (${data.serial})`,
+            total_amount: data.grand_total,
+            data
+          });
           showNotice('Penawaran tersimpan: ' + res.number);
-          printDocument('PENAWARAN HARGA', res.number, d.customer_name, `
-            <table><thead><tr><th>Deskripsi</th><th>Qty</th><th>Harga</th><th>Biaya Tambahan</th><th>Total</th></tr></thead>
-            <tbody><tr><td>${esc(d.item_desc)}</td><td>${esc(d.qty)}</td><td>${rp(d.price)}</td><td>${rp(d.fee)}</td><td><strong>${rp(total)}</strong></td></tr></tbody></table>
-          `);
+          printQuotationLG(res.number, data, res.created_at);
         });
         return;
       }
@@ -334,7 +761,7 @@
           const d = Object.fromEntries(new FormData(e.target));
           const res = await api('documents.save', { type: 'BAST', customer_name: d.customer_name, title: d.title, total_amount: 0, data: d });
           showNotice('BAST tersimpan: ' + res.number);
-          printDocument('BERITA ACARA SERAH TERIMA', res.number, d.customer_name, `
+          printSimpleDocument('BERITA ACARA SERAH TERIMA', res.number, d.customer_name, `
             <p><strong>Perihal:</strong> ${esc(d.title)}</p>
             <p style="white-space:pre-wrap;line-height:1.6">${esc(d.notes)}</p>
           `);
@@ -343,43 +770,130 @@
       }
 
       if (page === 'calc') {
+        const todayStr = new Date().toISOString().slice(0, 10);
         c.innerHTML = `
           <div class="card">
-            <h3 style="margin-top:0">Kalkulator Nilai / Depresiasi</h3>
+            <h3 style="margin-top:0">Kalkulator Nilai / Depresiasi Unit</h3>
             <form id="cForm">
               <div class="form-grid">
-                <div><label>Nama Pelanggan / Unit</label><input name="customer_name" required></div>
-                <div><label>Nama Barang / Model</label><input name="title" required></div>
-                <div><label>Harga Beli Awal (Rp)</label><input name="purchase_price" type="number" min="0" required></div>
-                <div><label>Persentase Penyusutan (%)</label><input name="rate" type="number" min="0" max="100" value="20" required></div>
+                <div><label>Nama Konsumen *</label><input name="customer_name" required placeholder="Contoh: YUYUN"></div>
+                <div><label>Model Unit *</label><input name="model" required placeholder="Contoh: 75UR7550PSC"></div>
+                <div><label>Serial Unit *</label><input name="serial" required placeholder="Contoh: 411INHZ6G969"></div>
+                <div><label>Harga Pembelian (Rp) *</label><input name="purchase_price" type="number" min="0" required></div>
+                <div><label>Tanggal Pembelian *</label><input name="purchase_date" type="date" required></div>
+                <div><label>Tanggal Laporan *</label><input name="report_date" type="date" value="${todayStr}" required></div>
               </div>
-              <p class="muted" id="cPreview">Nilai Sisa: Rp 0</p>
-              <button type="submit">Simpan &amp; Cetak PDF</button>
+
+              <div class="summary-box" id="depSummary">
+                <div class="summary-row"><span>Usia Unit</span><span id="dAge">-</span></div>
+                <div class="summary-row"><span>Koefisien Depresiasi (a)</span><span id="dRateA">-</span></div>
+                <div class="summary-row total"><span>Nilai Unit = (1 − a) × Harga Beli</span><span id="dUnitVal">Rp0.00</span></div>
+              </div>
+
+              <h4 style="margin:14px 0 8px">3 Pilihan Unit Pengganti</h4>
+              ${[1, 2, 3].map(i => `
+                <div class="card" style="padding:12px;margin-bottom:8px;background:#f8fafc;border:1px solid var(--border);box-shadow:none">
+                  <div style="font-size:12px;font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between">
+                    <span>Pilihan ${i}</span>
+                    <span id="optBadge_${i}" class="badge" style="display:none;background:#dcfce7;color:#166534">Rekomendasi Ekonomis</span>
+                  </div>
+                  <div class="form-grid">
+                    <input name="opt_model_${i}" placeholder="Model Unit Pengganti ${i}">
+                    <input name="opt_price_${i}" type="number" min="0" placeholder="Harga Unit (Rp)">
+                    <input name="opt_policy_${i}" type="number" min="0" value="0" placeholder="Kebijakan (Rp)">
+                    <div style="display:flex;align-items:center;font-size:13px;font-weight:700;color:var(--primary)">
+                      Bayar: &nbsp;<span id="optPay_${i}">Rp0.00</span>
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+
+              <div class="summary-box" id="recBox" style="background:#eef6ff;border-color:#bfdbfe">
+                <div class="summary-row"><span><strong>Rekomendasi Ekonomis:</strong></span><span id="recText">-</span></div>
+              </div>
+
+              <button type="submit" style="width:100%">Simpan &amp; Cetak PDF (A4)</button>
             </form>
           </div>`;
+
         const f = $('#cForm');
-        const calc = () => {
-          const buy = Number(f.purchase_price.value || 0);
-          const rate = Number(f.rate.value || 0);
-          const residual = Math.max(0, buy - (buy * rate / 100));
-          $('#cPreview').textContent = `Nilai Sisa: ${rp(residual)} (Susut ${rate}%)`;
-          return residual;
+        const getRateA = (buyDateStr, reportDateStr) => {
+          if (!buyDateStr || !reportDateStr) return { years: 0, rateA: 0, label: '-' };
+          const dBuy = new Date(buyDateStr + 'T00:00:00');
+          const dRep = new Date(reportDateStr + 'T00:00:00');
+          const diffDays = (dRep - dBuy) / (1000 * 60 * 60 * 24);
+          const years = Math.max(0, diffDays / 365.25);
+          let rateA = 1;
+          if (years < 1) rateA = 0;
+          else if (years < 2) rateA = 0.5;
+          else if (years < 3) rateA = 0.7;
+          else if (years < 5) rateA = 0.9;
+          else rateA = 1;
+          return { years, rateA, label: `${years.toFixed(2)} tahun` };
         };
-        f.addEventListener('input', calc);
+
+        const compute = () => {
+          const buyPrice = Number(f.purchase_price.value || 0);
+          const { years, rateA, label } = getRateA(f.purchase_date.value, f.report_date.value);
+          const unitVal = Math.max(0, (1 - rateA) * buyPrice);
+
+          $('#dAge').textContent = label;
+          $('#dRateA').textContent = rateA;
+          $('#dUnitVal').textContent = rp2Always(unitVal);
+
+          const options = [];
+          let bestIdx = -1;
+          let bestPayable = Infinity;
+
+          for (let i = 1; i <= 3; i++) {
+            const model = f[`opt_model_${i}`].value.trim();
+            const price = Number(f[`opt_price_${i}`].value || 0);
+            const policy = Number(f[`opt_policy_${i}`].value || 0);
+            const payable = price > 0 ? Math.max(0, price - (unitVal + policy)) : 0;
+
+            $(`#optPay_${i}`).textContent = price > 0 ? rp2Always(payable) : 'Rp0.00';
+            $(`#optBadge_${i}`).style.display = 'none';
+
+            options.push({ model, price, policy, payable });
+            if (price > 0 && payable < bestPayable) {
+              bestPayable = payable;
+              bestIdx = i - 1;
+            }
+          }
+
+          if (bestIdx >= 0) {
+            $(`#optBadge_${bestIdx + 1}`).style.display = '';
+            $('#recText').textContent = `${options[bestIdx].model || 'Pilihan ' + (bestIdx + 1)} (${rp2Always(bestPayable)})`;
+          } else {
+            $('#recText').textContent = '-';
+          }
+
+          return { age_years: years, age_label: label, rate_a: rateA, unit_value: unitVal, options, recommended_index: bestIdx };
+        };
+
+        f.addEventListener('input', compute);
         f.addEventListener('submit', async e => {
           e.preventDefault();
-          const residual = calc();
-          const d = Object.fromEntries(new FormData(f));
-          const res = await api('documents.save', { type: 'CALC', customer_name: d.customer_name, title: d.title, total_amount: residual, data: { ...d, residual } });
+          const calc = compute();
+          const data = {
+            customer_name: f.customer_name.value.trim(),
+            model: f.model.value.trim(),
+            serial: f.serial.value.trim(),
+            purchase_price: Number(f.purchase_price.value || 0),
+            purchase_date: f.purchase_date.value,
+            report_date: f.report_date.value,
+            ...calc
+          };
+          const bestPay = calc.recommended_index >= 0 ? calc.options[calc.recommended_index].payable : calc.unit_value;
+          const res = await api('documents.save', {
+            type: 'CALC',
+            customer_name: data.customer_name,
+            title: `${data.model} (${data.serial})`,
+            total_amount: bestPay,
+            data
+          });
           showNotice('Kalkulasi tersimpan: ' + res.number);
-          printDocument('HASIL KALKULASI NILAI', res.number, d.customer_name, `
-            <table><tbody>
-              <tr><th>Model / Unit</th><td>${esc(d.title)}</td></tr>
-              <tr><th>Harga Awal</th><td>${rp(d.purchase_price)}</td></tr>
-              <tr><th>Penyusutan</th><td>${esc(d.rate)}%</td></tr>
-              <tr><th>Nilai Sisa Akhir</th><td><strong>${rp(residual)}</strong></td></tr>
-            </tbody></table>
-          `);
+          printCalcDepreciation(res.number, data, res.created_at);
         });
         return;
       }
@@ -450,7 +964,13 @@
           btn.addEventListener('click', () => {
             const r = rows[Number(btn.dataset.print)];
             const d = JSON.parse(r.data_json || '{}');
-            printDocument(r.type + ' — ' + r.title, r.number, r.customer_name, `<p><strong>Total:</strong> ${rp(r.total_amount)}</p><pre style="white-space:pre-wrap;font-family:inherit">${esc(d.notes || d.item_desc || '')}</pre>`);
+            if (r.type === 'QUOTATION') {
+              printQuotationLG(r.number, d, r.created_at);
+            } else if (r.type === 'CALC') {
+              printCalcDepreciation(r.number, d, r.created_at);
+            } else {
+              printSimpleDocument(r.type + ' — ' + r.title, r.number, r.customer_name, `<p><strong>Total:</strong> ${rp(r.total_amount)}</p><pre style="white-space:pre-wrap;font-family:inherit">${esc(d.notes || '')}</pre>`);
+            }
           });
         });
         return;
@@ -517,8 +1037,26 @@
   });
 
   $('#logoutBtn').addEventListener('click', logout);
-  $('#bottomNav').addEventListener('click', e => {
-    if (e.target.dataset.page) renderPage(e.target.dataset.page);
+
+  const drawer = $('#drawer');
+  const backdrop = $('#drawerBackdrop');
+  const closeDrawer = () => {
+    drawer.classList.remove('open');
+    backdrop.classList.remove('open');
+  };
+  const openDrawer = () => {
+    drawer.classList.add('open');
+    backdrop.classList.add('open');
+  };
+
+  $('#menuBtn').addEventListener('click', openDrawer);
+  $('#drawerCloseBtn').addEventListener('click', closeDrawer);
+  backdrop.addEventListener('click', closeDrawer);
+  $('#drawerNav').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-page]');
+    if (!btn) return;
+    renderPage(btn.dataset.page);
+    closeDrawer();
   });
 
   if (token) enterApp();
