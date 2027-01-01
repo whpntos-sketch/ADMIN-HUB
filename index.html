@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>ADMINHUB V1.4.4 Stable — Internal Operations</title>
+  <title>ADMINHUB V1.4.4 Stable — Internal Used Only</title>
   <style>
     :root {
       --bg: #f8f7f6;
@@ -179,8 +179,8 @@
       body { background: #fff !important; padding: 0 !important; margin: 0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       aside.drawer, .drawer-backdrop, header.topbar, main, #loginView { display: none !important; }
       .app-shell { margin-left: 0 !important; }
-      #printArea { display: block !important; color: #000; font-family: Arial, Helvetica, sans-serif; font-size: 11px; }
-      @page { size: A4; margin: 10mm 12mm; }
+      #printArea { display: block !important; color: #000; font-family: Arial, Helvetica, sans-serif; font-size: 11px; padding: 10mm 12mm; }
+      @page { size: A4; margin: 0; }
 
       .lg-header { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
       .lg-logo-wrap { display: flex; align-items: center; gap: 6px; }
@@ -368,7 +368,7 @@
     <p class="muted">Internal Administration &amp; Operations</p>
     <form id="loginForm">
       <label for="loginUser">Username</label>
-      <input id="loginUser" name="username" autocomplete="username" placeholder="Contoh: BALI" required>
+      <input id="loginUser" name="username" autocomplete="username" placeholder="Contoh: SUMARTA" required>
       <label for="loginPass">Password</label>
       <input id="loginPass" name="password" type="password" autocomplete="current-password" placeholder="Masukkan password" required>
       <p id="loginErr" class="msg err" role="alert"></p>
@@ -685,7 +685,7 @@
       <div style="border-bottom:2px solid #a50034;padding-bottom:10px;margin-bottom:16px;display:flex;justify-content:space-between">
         <div>
           <h2 style="margin:0;color:#18181b">${esc(title)}</h2>
-          <div style="font-size:12px;color:#555">ADMINHUB Internal Document</div>
+          
         </div>
         <div style="text-align:right;font-size:13px">
           <strong>No: ${esc(number)}</strong><br>
