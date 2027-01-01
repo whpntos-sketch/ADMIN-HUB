@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>ADMINHUB V1.4.4 Stable — Internal Used Only</title>
+  <title>ADMINHUB V1.4.5 Stable — Internal Used Only</title>
   <style>
     :root {
       --bg: #f8f7f6;
@@ -384,7 +384,7 @@
     <div class="drawer-brand">
       <div>
         <div class="logo">ADMINHUB</div>
-        <div class="ver">v1.4.4 Stable • Mobile-First RWD</div>
+        <div class="ver">v1.4.5 Stable • Auto-Sync Master</div>
       </div>
       <button class="drawer-close" id="drawerCloseBtn" aria-label="Tutup menu">✕</button>
     </div>
@@ -531,6 +531,69 @@
       (pKey && String(p.part_no || '').trim().toUpperCase() === pKey) ||
       (nKey && String(p.name || '').trim().toUpperCase() === nKey)
     );
+  }
+
+  async function syncMasterFromDoc(type, data) {
+    const added = { customers: 0, models: 0, products: 0 };
+    const existingModel = code => master.models.some(m => String(m.model_code || '').trim().toUpperCase() === String(code || '').trim().toUpperCase());
+
+    // 1. Auto-save Customer
+    const custName = String(data.customer_name || '').trim();
+    if (custName && !findCustomerByName(custName)) {
+      try {
+        await api('customers.add', {
+          name: custName,
+          phone: data.phone || '',
+          email: data.email || '',
+          address: data.address || ''
+        });
+        added.customers++;
+      } catch (_) {}
+    }
+
+    // 2. Auto-save Model Code(s)
+    const modelCandidates = [];
+    if (data.model) modelCandidates.push(String(data.model).trim());
+    if (type === 'CALC' && Array.isArray(data.options)) {
+      data.options.forEach(o => { if (o && o.model) modelCandidates.push(String(o.model).trim()); });
+    }
+    const seenModels = new Set();
+    for (const mc of modelCandidates) {
+      const key = mc.toUpperCase();
+      if (mc && !seenModels.has(key) && !existingModel(mc)) {
+        seenModels.add(key);
+        try {
+          await api('models.add', { model_code: mc, category: '', brand: 'LG', description: 'Auto-saved from ' + type });
+          added.models++;
+        } catch (_) {}
+      }
+    }
+
+    // 3. Auto-save Products / Spare Parts (only for ADMIN / SUPER_ADMIN to respect RBAC)
+    const canAddProd = ['SUPER_ADMIN', 'ADMIN'].includes(profile?.role);
+    if (canAddProd && type === 'QUOTATION' && Array.isArray(data.items)) {
+      const seenParts = new Set();
+      for (const it of data.items) {
+        const pno = String(it.part_no || '').trim();
+        const pname = String(it.name || '').trim();
+        const price = Number(it.price || 0);
+        if (!pno && !pname) continue;
+        const pKey = (pno || pname).toUpperCase();
+        if (!seenParts.has(pKey) && !findProductByPartOrName(pno, pname)) {
+          seenParts.add(pKey);
+          try {
+            await api('products.add', { part_no: pno || pname, name: pname || pno, price });
+            added.products++;
+          } catch (_) {}
+        }
+      }
+    }
+
+    const totalAdded = added.customers + added.models + added.products;
+    if (totalAdded > 0) {
+      try { await loadMaster(true); } catch (_) {}
+    }
+    return added;
   }
 
   function showNotice(text, isErr = false) {
@@ -1020,8 +1083,12 @@
             total_amount: data.grand_total,
             data
           });
+          const synced = await syncMasterFromDoc('QUOTATION', data);
+          const syncNote = (synced.customers + synced.models + synced.products) > 0
+            ? ` | Auto-Master: +${synced.customers} Pelanggan, +${synced.models} Model, +${synced.products} Part`
+            : '';
           editingDoc = null;
-          showNotice((isEdit ? 'Penawaran diperbarui: ' : 'Penawaran tersimpan: ') + res.number);
+          showNotice((isEdit ? 'Penawaran diperbarui: ' : 'Penawaran tersimpan: ') + res.number + syncNote);
           printQuotationLG(res.number, data, res.created_at);
         });
         return;
@@ -1086,8 +1153,12 @@
             ...(isEdit ? { doc_id: editingDoc.doc_id } : {}),
             type: 'BAST', customer_name: d.customer_name, title: d.title, total_amount: 0, data: d
           });
+          const synced = await syncMasterFromDoc('BAST', d);
+          const syncNote = (synced.customers + synced.models) > 0
+            ? ` | Auto-Master: +${synced.customers} Pelanggan, +${synced.models} Model`
+            : '';
           editingDoc = null;
-          showNotice((isEdit ? 'BAST diperbarui: ' : 'BAST tersimpan: ') + res.number);
+          showNotice((isEdit ? 'BAST diperbarui: ' : 'BAST tersimpan: ') + res.number + syncNote);
           printSimpleDocument('BERITA ACARA SERAH TERIMA', res.number, d.customer_name, `
             <p><strong>Perihal:</strong> ${esc(d.title)}</p>
             ${d.model ? `<p><strong>Model / Serial:</strong> ${esc(d.model)}${d.serial ? ' / ' + esc(d.serial) : ''}</p>` : ''}
@@ -1270,8 +1341,12 @@
             total_amount: bestPay,
             data
           });
+          const synced = await syncMasterFromDoc('CALC', data);
+          const syncNote = (synced.customers + synced.models) > 0
+            ? ` | Auto-Master: +${synced.customers} Pelanggan, +${synced.models} Model`
+            : '';
           editingDoc = null;
-          showNotice((isEdit ? 'Kalkulasi diperbarui: ' : 'Kalkulasi tersimpan: ') + res.number);
+          showNotice((isEdit ? 'Kalkulasi diperbarui: ' : 'Kalkulasi tersimpan: ') + res.number + syncNote);
           printCalcDepreciation(res.number, data, res.created_at);
         });
         return;
