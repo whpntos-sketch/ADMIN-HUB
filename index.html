@@ -3,18 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>ADMINHUB V1.3 — Internal Operations</title>
+  <title>ADMINHUB V1.4.4 Stable — Internal Operations</title>
   <style>
     :root {
-      --bg: #f1f5f9;
+      --bg: #f8f7f6;
       --surface: #ffffff;
-      --primary: #0f294a;
-      --accent: #1d6fa5;
-      --accent-soft: #e6f0f8;
+      --primary: #18181b;
+      --accent: #a50034;
+      --accent-hover: #88002b;
+      --accent-soft: #fdf2f4;
       --lg-red: #a50034;
-      --text: #1e293b;
-      --muted: #64748b;
-      --border: #e2e8f0;
+      --text: #18181b;
+      --muted: #6b7280;
+      --border: #e5e7eb;
       --ok: #15803d;
       --err: #b91c1c;
       --radius: 12px;
@@ -32,8 +33,11 @@
       background: var(--accent); color: #fff;
       padding: 11px 16px; cursor: pointer; font-weight: 600;
       min-height: 42px;
+      transition: background .15s ease, opacity .15s ease;
     }
-    button.secondary { background: var(--accent-soft); color: var(--primary); }
+    button:hover:not(:disabled) { background: var(--accent-hover); }
+    button.secondary { background: var(--accent-soft); color: var(--lg-red); border: 1px solid #f9d5dc; }
+    button.secondary:hover:not(:disabled) { background: #fbe4e8; }
     button.danger { background: var(--err); }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
     input, select, textarea {
@@ -52,10 +56,13 @@
     }
     .login-card {
       width: 100%; max-width: 390px; background: var(--surface);
-      padding: 28px 22px; border-radius: 16px; box-shadow: 0 10px 30px rgba(15,41,74,.10);
+      padding: 28px 22px; border-radius: 16px; border: 1px solid var(--border);
+      border-top: 4px solid var(--lg-red);
+      box-shadow: 0 10px 30px rgba(24,24,27,.08);
     }
     .login-card h1 { margin: 0 0 4px; color: var(--primary); font-size: 24px; }
     .muted { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+    .hint { font-size: 11.5px; color: var(--accent); margin-top: 3px; }
 
     /* Admin Dashboard + Navigation Drawer */
     #appView { display: none; }
@@ -67,10 +74,10 @@
 
     aside.drawer {
       position: fixed; top: 0; left: 0; bottom: 0; width: 256px; z-index: 50;
-      background: #0f172a; color: #cbd5e1;
+      background: #18181b; color: #d4d4d8;
       display: flex; flex-direction: column;
       transform: translateX(-100%); transition: transform .22s ease;
-      box-shadow: 4px 0 24px rgba(0, 0, 0, 0.18);
+      box-shadow: 4px 0 24px rgba(0, 0, 0, 0.22);
     }
     aside.drawer.open { transform: translateX(0); }
 
@@ -87,7 +94,7 @@
     .drawer-nav { flex: 1; overflow-y: auto; padding: 10px 10px 16px; }
     .nav-group {
       font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
-      color: #64748b; padding: 12px 10px 4px;
+      color: #71717a; padding: 12px 10px 4px;
     }
     .drawer-nav button {
       width: 100%; display: flex; align-items: center; gap: 10px;
@@ -96,7 +103,7 @@
       font-size: 13.5px; font-weight: 500; margin-bottom: 2px;
     }
     .drawer-nav button:hover { background: rgba(255,255,255,.06); color: #fff; }
-    .drawer-nav button.active { background: #1d6fa5; color: #fff; font-weight: 600; }
+    .drawer-nav button.active { background: #a50034; color: #fff; font-weight: 600; }
 
     .drawer-footer {
       padding: 12px 14px; border-top: 1px solid rgba(255,255,255,.08);
@@ -114,7 +121,7 @@
     }
     .topbar-left { display: flex; align-items: center; gap: 10px; }
     .hamburger {
-      background: var(--accent-soft); color: var(--primary);
+      background: var(--accent-soft); color: var(--lg-red);
       padding: 6px 11px; min-height: 38px; border-radius: 8px; font-size: 18px; line-height: 1;
     }
     .topbar-title { font-weight: 700; font-size: 15px; color: var(--primary); }
@@ -130,7 +137,8 @@
 
     .card {
       background: var(--surface); border-radius: var(--radius);
-      padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(15,41,74,.05);
+      border: 1px solid var(--border);
+      padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.03);
     }
     .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
     .kpi h2 { margin: 4px 0 0; font-size: 24px; color: var(--primary); }
@@ -144,7 +152,7 @@
       .part-row { grid-template-columns: 1fr 1fr; background: #f8fafc; padding: 8px; border-radius: 8px; border: 1px solid var(--border); }
     }
     @media (min-width: 680px) {
-      .kpi-grid { grid-template-columns: repeat(4, 1fr); }
+      .kpi-grid { grid-template-columns: repeat(5, 1fr); }
       .form-grid { grid-template-columns: repeat(2, 1fr); }
     }
     .table-wrap { overflow-x: auto; }
@@ -153,7 +161,7 @@
     th { color: var(--muted); font-weight: 600; background: #f8fafc; }
     .badge {
       display: inline-block; padding: 2px 8px; border-radius: 999px;
-      font-size: 11px; font-weight: 700; background: var(--accent-soft); color: var(--primary);
+      font-size: 11px; font-weight: 700; background: var(--accent-soft); color: var(--lg-red);
     }
     .msg { font-size: 13px; margin: 8px 0; min-height: 18px; }
     .msg.ok { color: var(--ok); }
@@ -176,12 +184,7 @@
 
       .lg-header { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
       .lg-logo-wrap { display: flex; align-items: center; gap: 6px; }
-      .lg-circle {
-        width: 48px; height: 48px; border-radius: 50%; background: #a50034; color: #fff;
-        display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700;
-        border: 2px solid #a50034;
-      }
-      .lg-word { font-size: 32px; font-weight: 700; color: #5f6368; letter-spacing: -1px; }
+      .lg-logo-wrap svg { width: 122px; height: 42px; display: block; }
       .lg-company { font-size: 10px; line-height: 1.35; }
       .lg-company strong { font-size: 12.5px; color: #000; display: block; }
 
@@ -215,6 +218,146 @@
       .sig-space { height: 54px; }
       .sig-stamp { color: #0b3d91; font-weight: 700; font-size: 10.5px; margin: 14px 0 22px; line-height: 1.3; }
     }
+
+    /* === V1.4.4 STABLE: MOBILE-FIRST & RESPONSIVE WEB DESIGN === */
+    html { -webkit-text-size-adjust: 100%; }
+    body { overflow-x: hidden; padding-bottom: env(safe-area-inset-bottom, 0px); }
+    button, a, input, select, textarea { touch-action: manipulation; }
+
+    /* Mobile-first touch targets (>= 44px) & prevent iOS auto-zoom on input focus */
+    button { min-height: 44px; font-size: 14px; }
+    input, select, textarea { min-height: 44px; font-size: 16px; }
+    @media (min-width: 768px) {
+      input, select, textarea { font-size: 14px; min-height: 42px; }
+      button { min-height: 42px; }
+    }
+
+    /* Sticky mobile header with safe-area support */
+    header.topbar {
+      padding: max(10px, env(safe-area-inset-top)) 14px 10px;
+      gap: 8px;
+    }
+    .topbar-title {
+      font-size: 15px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .user-chip {
+      display: none;
+      white-space: nowrap;
+    }
+    @media (min-width: 640px) {
+      .user-chip { display: inline-block; }
+    }
+
+    /* Fluid main container padding */
+    main { padding: 12px; }
+    .card { padding: 14px; margin-bottom: 12px; }
+    @media (min-width: 768px) {
+      main { padding: 20px; }
+      .card { padding: 18px; margin-bottom: 16px; }
+    }
+
+    /* Responsive KPI Grid: 2 cols mobile -> 3 cols tablet -> 5 cols desktop */
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .kpi h2 { font-size: 22px; }
+    @media (min-width: 640px) {
+      .kpi-grid { grid-template-columns: repeat(3, 1fr); gap: 12px; }
+      .kpi h2 { font-size: 24px; }
+    }
+    @media (min-width: 1024px) {
+      .kpi-grid { grid-template-columns: repeat(5, 1fr); }
+    }
+
+    /* Responsive Form Grid */
+    .form-grid { grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 640px) {
+      .form-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    }
+
+    /* Mobile-first Part Row */
+    .part-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: #f8fafc;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .part-row input[name^="p_name_"] { grid-column: 1 / -1; }
+    @media (min-width: 768px) {
+      .part-row {
+        grid-template-columns: 1.1fr 2fr 78px 1.1fr;
+        background: transparent;
+        padding: 0;
+        border: 0;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      .part-row input[name^="p_name_"] { grid-column: auto; }
+    }
+
+    /* Smooth horizontal scroll for data tables on small screens */
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      margin: 0 -4px;
+      padding: 0 4px;
+    }
+    .table-wrap table { min-width: 560px; }
+
+    /* Mobile Bottom Navigation Bar (hidden on desktop >= 900px) */
+    .bottom-nav {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      z-index: 35;
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 4px 4px max(6px, env(safe-area-inset-bottom));
+      box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.06);
+    }
+    .bottom-nav button {
+      background: transparent;
+      color: var(--muted);
+      min-height: 50px;
+      padding: 4px 2px;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-size: 10.5px;
+      font-weight: 600;
+      line-height: 1.1;
+    }
+    .bottom-nav button span.ic { font-size: 17px; line-height: 1; }
+    .bottom-nav button.active {
+      color: var(--lg-red);
+      background: var(--accent-soft);
+    }
+    .bottom-nav button:hover:not(:disabled) {
+      background: var(--accent-soft);
+      color: var(--lg-red);
+    }
+
+    /* Add space at bottom of app-shell on mobile so content is not covered by bottom-nav */
+    @media (max-width: 899px) {
+      main { padding-bottom: 78px; }
+    }
+    @media (min-width: 900px) {
+      .bottom-nav { display: none !important; }
+    }
+
+    @media print {
+      .bottom-nav { display: none !important; }
+    }
+
   </style>
 </head>
 <body>
@@ -241,7 +384,7 @@
     <div class="drawer-brand">
       <div>
         <div class="logo">ADMINHUB</div>
-        <div class="ver">v1.3 Final • Service Center</div>
+        <div class="ver">v1.4.4 Stable • Mobile-First RWD</div>
       </div>
       <button class="drawer-close" id="drawerCloseBtn" aria-label="Tutup menu">✕</button>
     </div>
@@ -259,6 +402,7 @@
       <div class="nav-group">Master Data</div>
       <button data-page="customers">👥 <span>Pelanggan</span></button>
       <button data-page="products">📦 <span>Barang &amp; Jasa</span></button>
+      <button data-page="models">🏷️ <span>Kode Model</span></button>
 
       <div class="nav-group" id="navGroupSystem">Sistem</div>
       <button data-page="audit" id="navAudit">🛡️ <span>Audit Trail</span></button>
@@ -286,7 +430,20 @@
       <div id="pageContent"></div>
     </main>
   </div>
+  <nav class="bottom-nav" id="bottomNav" aria-label="Navigasi Cepat Mobile">
+    <button data-page="dashboard" class="active"><span class="ic">📊</span><span>Home</span></button>
+    <button data-page="quotation"><span class="ic">🧾</span><span>Quo</span></button>
+    <button data-page="bast"><span class="ic">📄</span><span>BAST</span></button>
+    <button data-page="calc"><span class="ic">🧮</span><span>Calc</span></button>
+    <button data-page="history"><span class="ic">🗂️</span><span>History</span></button>
+  </nav>
 </div>
+
+<!-- Shared Datalists untuk Autocomplete Master Data -->
+<datalist id="dlCustomers"></datalist>
+<datalist id="dlModels"></datalist>
+<datalist id="dlPartNos"></datalist>
+<datalist id="dlPartNames"></datalist>
 
 <div id="printArea"></div>
 
@@ -300,6 +457,8 @@
   let token = localStorage.getItem('ah_token') || '';
   let profile = JSON.parse(localStorage.getItem('ah_user') || 'null');
   let stats = {};
+  let master = { customers: [], products: [], models: [] };
+  let editingDoc = null; // { doc_id, type, number, created_at, data }
 
   const $ = s => document.querySelector(s);
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -328,6 +487,50 @@
       throw new Error(json.error || 'Terjadi kesalahan server');
     }
     return json.data;
+  }
+
+  function updateDatalists() {
+    $('#dlCustomers').innerHTML = master.customers
+      .map(c => `<option value="${esc(c.name)}">${esc(c.phone || c.email || '')}</option>`)
+      .join('');
+    $('#dlModels').innerHTML = master.models
+      .map(m => `<option value="${esc(m.model_code)}">${esc([m.brand, m.category, m.description].filter(Boolean).join(' • '))}</option>`)
+      .join('');
+    $('#dlPartNos').innerHTML = master.products
+      .map(p => `<option value="${esc(p.part_no)}">${esc(p.name)} — ${rp(p.price)}</option>`)
+      .join('');
+    $('#dlPartNames').innerHTML = master.products
+      .map(p => `<option value="${esc(p.name)}">${esc(p.part_no)} — ${rp(p.price)}</option>`)
+      .join('');
+  }
+
+  async function loadMaster(force = false) {
+    if (!force && (master.customers.length || master.products.length || master.models.length)) {
+      updateDatalists();
+      return master;
+    }
+    const m = await api('master.all');
+    master = {
+      customers: Array.isArray(m.customers) ? m.customers : [],
+      products: Array.isArray(m.products) ? m.products : [],
+      models: Array.isArray(m.models) ? m.models : []
+    };
+    updateDatalists();
+    return master;
+  }
+
+  function findCustomerByName(name) {
+    const key = String(name || '').trim().toUpperCase();
+    return master.customers.find(c => String(c.name || '').trim().toUpperCase() === key);
+  }
+
+  function findProductByPartOrName(partNo, name) {
+    const pKey = String(partNo || '').trim().toUpperCase();
+    const nKey = String(name || '').trim().toUpperCase();
+    return master.products.find(p =>
+      (pKey && String(p.part_no || '').trim().toUpperCase() === pKey) ||
+      (nKey && String(p.name || '').trim().toUpperCase() === nKey)
+    );
   }
 
   function showNotice(text, isErr = false) {
@@ -379,8 +582,18 @@
     $('#printArea').innerHTML = `
       <div class="lg-header">
         <div class="lg-logo-wrap">
-          <div class="lg-circle">L</div>
-          <div class="lg-word">LG</div>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 72" width="122" height="42" role="img" aria-label="LG Logo" style="display:block;flex-shrink:0">
+  <!-- LG Heritage Red Circle -->
+  <circle cx="36" cy="36" r="32" fill="#A50034"/>
+  <!-- Outer G arc -->
+  <path d="M36 10.5c-14.08 0-25.5 11.42-25.5 25.5S21.92 61.5 36 61.5 61.5 50.08 61.5 36v-2.2H36.5v4.4h20.4C55.9 48.9 46.9 57.1 36 57.1c-11.65 0-21.1-9.45-21.1-21.1S24.35 14.9 36 14.9c.7 0 1.4.04 2.1.1v-4.4c-.7-.06-1.4-.1-2.1-.1z" fill="#FFFFFF"/>
+  <!-- Inner L -->
+  <path d="M34.2 21.8v23.4h10.8v-4.3h-6.5V21.8h-4.3z" fill="#FFFFFF"/>
+  <!-- Dot (eye) -->
+  <circle cx="24.2" cy="25.6" r="3.4" fill="#FFFFFF"/>
+  <!-- LG Wordmark -->
+  <text x="80" y="51" font-family="Arial, Helvetica, sans-serif" font-size="44" font-weight="700" fill="#5F6368" letter-spacing="-1">LG</text>
+</svg>
         </div>
         <div class="lg-company">
           <strong>PT. LG Electronics Service Indonesia</strong>
@@ -469,9 +682,9 @@
 
   function printSimpleDocument(title, number, customer, bodyHtml) {
     $('#printArea').innerHTML = `
-      <div style="border-bottom:2px solid #0f294a;padding-bottom:10px;margin-bottom:16px;display:flex;justify-content:space-between">
+      <div style="border-bottom:2px solid #a50034;padding-bottom:10px;margin-bottom:16px;display:flex;justify-content:space-between">
         <div>
-          <h2 style="margin:0;color:#0f294a">${esc(title)}</h2>
+          <h2 style="margin:0;color:#18181b">${esc(title)}</h2>
           <div style="font-size:12px;color:#555">ADMINHUB Internal Document</div>
         </div>
         <div style="text-align:right;font-size:13px">
@@ -507,8 +720,18 @@
     $('#printArea').innerHTML = `
       <div class="lg-header">
         <div class="lg-logo-wrap">
-          <div class="lg-circle">L</div>
-          <div class="lg-word">LG</div>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 72" width="122" height="42" role="img" aria-label="LG Logo" style="display:block;flex-shrink:0">
+  <!-- LG Heritage Red Circle -->
+  <circle cx="36" cy="36" r="32" fill="#A50034"/>
+  <!-- Outer G arc -->
+  <path d="M36 10.5c-14.08 0-25.5 11.42-25.5 25.5S21.92 61.5 36 61.5 61.5 50.08 61.5 36v-2.2H36.5v4.4h20.4C55.9 48.9 46.9 57.1 36 57.1c-11.65 0-21.1-9.45-21.1-21.1S24.35 14.9 36 14.9c.7 0 1.4.04 2.1.1v-4.4c-.7-.06-1.4-.1-2.1-.1z" fill="#FFFFFF"/>
+  <!-- Inner L -->
+  <path d="M34.2 21.8v23.4h10.8v-4.3h-6.5V21.8h-4.3z" fill="#FFFFFF"/>
+  <!-- Dot (eye) -->
+  <circle cx="24.2" cy="25.6" r="3.4" fill="#FFFFFF"/>
+  <!-- LG Wordmark -->
+  <text x="80" y="51" font-family="Arial, Helvetica, sans-serif" font-size="44" font-weight="700" fill="#5F6368" letter-spacing="-1">LG</text>
+</svg>
         </div>
         <div class="lg-company">
           <strong>PT. LG Electronics Service Indonesia</strong>
@@ -586,6 +809,7 @@
       $('#navAudit').style.display = showAudit ? '' : 'none';
       $('#navUsers').style.display = showUsers ? '' : 'none';
       $('#navGroupSystem').style.display = (showAudit || showUsers) ? '' : 'none';
+      await loadMaster(true);
       renderPage('dashboard');
     } catch (e) {
       logout();
@@ -593,9 +817,10 @@
     }
   }
 
-  async function renderPage(page) {
+  async function renderPage(page, opts = {}) {
+    if (!opts.keepEdit) editingDoc = null;
     showNotice('');
-    document.querySelectorAll('#drawerNav button').forEach(b => b.classList.toggle('active', b.dataset.page === page));
+    document.querySelectorAll('#drawerNav button, #bottomNav button').forEach(b => b.classList.toggle('active', b.dataset.page === page));
     const pageTitles = {
       dashboard: 'Dashboard',
       quotation: 'Penawaran Harga',
@@ -604,6 +829,7 @@
       history: 'History & PDF',
       customers: 'Master Pelanggan',
       products: 'Master Barang & Jasa',
+      models: 'Master Kode Model',
       audit: 'Audit Trail',
       users: 'Manajemen User'
     };
@@ -619,10 +845,11 @@
         stats = boot.stats;
         c.innerHTML = `
           <div class="kpi-grid">
-            <div class="card kpi"><span>Dokumen Tercatat</span><h2>${stats.documents}</h2></div>
+            <div class="card kpi"><span>Dokumen</span><h2>${stats.documents}</h2></div>
             <div class="card kpi"><span>Pelanggan</span><h2>${stats.customers}</h2></div>
-            <div class="card kpi"><span>Master Barang</span><h2>${stats.products}</h2></div>
-            <div class="card kpi"><span>Total Pengguna</span><h2>${stats.users}</h2></div>
+            <div class="card kpi"><span>Barang/Jasa</span><h2>${stats.products}</h2></div>
+            <div class="card kpi"><span>Kode Model</span><h2>${stats.models}</h2></div>
+            <div class="card kpi"><span>Pengguna</span><h2>${stats.users}</h2></div>
           </div>
           <div class="card">
             <h3 style="margin-top:0">Aksi Cepat</h3>
@@ -630,32 +857,45 @@
               <button onclick="document.querySelector('#drawerNav [data-page=quotation]').click()">+ Penawaran Harga LG</button>
               <button onclick="document.querySelector('#drawerNav [data-page=bast]').click()" class="secondary">+ Berita Acara (BAST)</button>
               <button onclick="document.querySelector('#drawerNav [data-page=calc]').click()" class="secondary">Kalkulator Depresiasi</button>
-              <button onclick="document.querySelector('#drawerNav [data-page=history]').click()" class="secondary">Lihat History &amp; PDF</button>
+              <button onclick="document.querySelector('#drawerNav [data-page=models]').click()" class="secondary">Master Kode Model</button>
             </div>
           </div>`;
         return;
       }
 
       if (page === 'quotation') {
+        await loadMaster(false);
         c.innerHTML = `
           <div class="card">
-            <h3 style="margin-top:0">Buat Penawaran Harga (Template LG Denpasar)</h3>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+              <h3 style="margin:0">${editingDoc && editingDoc.type === 'QUOTATION' ? 'Edit Penawaran Harga — ' + esc(editingDoc.number) : 'Buat Penawaran Harga (Template LG Denpasar)'}</h3>
+              ${editingDoc && editingDoc.type === 'QUOTATION' ? '<button type="button" class="secondary" style="padding:4px 10px;min-height:32px" id="cancelEditBtn">Batal Edit</button>' : ''}
+            </div>
             <form id="qForm">
               <div class="form-grid">
-                <div><label>Kepada (Nama Pelanggan) *</label><input name="customer_name" required placeholder="Contoh: YUYUN"></div>
-                <div><label>Model Unit *</label><input name="model" required placeholder="Contoh: 75UR7550PSC"></div>
+                <div>
+                  <label>Kepada (Nama Pelanggan) *</label>
+                  <input name="customer_name" list="dlCustomers" required placeholder="Pilih dari master atau ketik baru">
+                  <div class="hint">Terintegrasi Master Pelanggan (email terisi otomatis)</div>
+                </div>
+                <div>
+                  <label>Model Unit *</label>
+                  <input name="model" list="dlModels" required placeholder="Pilih Kode Model atau ketik baru">
+                  <div class="hint">Terintegrasi Master Kode Model</div>
+                </div>
                 <div><label>Serial Nomor *</label><input name="serial" required placeholder="Contoh: 411INHZ6G969"></div>
                 <div><label>Kerusakan *</label><input name="issue" required placeholder="Contoh: PICTURE"></div>
-                <div><label>Email Pelanggan (opsional)</label><input name="email" type="email" placeholder="Kosongkan jika tidak ada"></div>
+                <div><label>Email Pelanggan (opsional)</label><input name="email" type="email" placeholder="Terisi otomatis jika ada di master"></div>
                 <div><label>Nama Penandatangan (Hormat Kami)</label><input name="signer_name" value="${esc(profile?.name || 'BIMA PUTRA')}"></div>
               </div>
 
               <h4 style="margin:14px 0 6px">Daftar Suku Cadang (Maks. 5 Baris)</h4>
+              <div class="hint" style="margin-bottom:8px">Pilih Nomor Part atau Nama Part dari Master Barang &amp; Jasa — nama dan harga akan terisi otomatis.</div>
               <div id="partsContainer">
                 ${[1,2,3,4,5].map(i => `
                   <div class="part-row">
-                    <input name="p_no_${i}" placeholder="No. Part ${i}">
-                    <input name="p_name_${i}" placeholder="Nama Part ${i}">
+                    <input name="p_no_${i}" data-part-idx="${i}" list="dlPartNos" placeholder="No. Part ${i}">
+                    <input name="p_name_${i}" data-part-name-idx="${i}" list="dlPartNames" placeholder="Nama Part ${i}">
                     <input name="p_qty_${i}" type="number" min="1" value="${i === 1 ? 1 : ''}" placeholder="Qty">
                     <input name="p_price_${i}" type="number" min="0" placeholder="Harga (Rp)">
                   </div>
@@ -679,11 +919,29 @@
                 <div class="summary-row total"><span>Jumlah Akhir</span><span id="sGrand">Rp0.00</span></div>
               </div>
 
-              <button type="submit" style="width:100%">Simpan &amp; Cetak PDF (A4 LG Template)</button>
+              <button type="submit" style="width:100%">${editingDoc && editingDoc.type === 'QUOTATION' ? 'Update &amp; Cetak PDF (A4 LG Template)' : 'Simpan &amp; Cetak PDF (A4 LG Template)'}</button>
             </form>
           </div>`;
 
         const f = $('#qForm');
+        f.customer_name.addEventListener('change', () => {
+          const cust = findCustomerByName(f.customer_name.value);
+          if (cust && cust.email) f.email.value = cust.email;
+        });
+
+        f.addEventListener('change', e => {
+          const idx = e.target.dataset.partIdx || e.target.dataset.partNameIdx;
+          if (!idx) return;
+          const prod = findProductByPartOrName(f[`p_no_${idx}`].value, f[`p_name_${idx}`].value);
+          if (prod) {
+            f[`p_no_${idx}`].value = prod.part_no;
+            f[`p_name_${idx}`].value = prod.name;
+            f[`p_price_${idx}`].value = prod.price;
+            if (!f[`p_qty_${idx}`].value) f[`p_qty_${idx}`].value = 1;
+            compute();
+          }
+        });
+
         const compute = () => {
           const items = [];
           let partsTotal = 0;
@@ -715,6 +973,31 @@
           return { items, parts_total: partsTotal, repair, night, visit, material, other, subtotal, dpp, ppn, grand_total };
         };
 
+        const cancelBtnQ = $('#cancelEditBtn');
+        if (cancelBtnQ) cancelBtnQ.addEventListener('click', () => renderPage('history'));
+        if (editingDoc && editingDoc.type === 'QUOTATION') {
+          const ed = editingDoc.data || {};
+          f.customer_name.value = ed.customer_name || '';
+          f.model.value = ed.model || '';
+          f.serial.value = ed.serial || '';
+          f.issue.value = ed.issue || '';
+          f.email.value = ed.email || '';
+          f.signer_name.value = ed.signer_name || profile?.name || '';
+          f.repair.value = ed.repair ?? 0;
+          f.night.value = ed.night ?? 0;
+          f.visit.value = ed.visit ?? 0;
+          f.material.value = ed.material ?? 0;
+          f.other.value = ed.other ?? 0;
+          const items = Array.isArray(ed.items) ? ed.items : [];
+          for (let i = 1; i <= 5; i++) {
+            const it = items[i - 1];
+            f[`p_no_${i}`].value = it ? (it.part_no || '') : '';
+            f[`p_name_${i}`].value = it ? (it.name || '') : '';
+            f[`p_qty_${i}`].value = it ? (it.qty ?? 1) : '';
+            f[`p_price_${i}`].value = it ? (it.price ?? '') : '';
+          }
+          compute();
+        }
         f.addEventListener('input', compute);
         f.addEventListener('submit', async e => {
           e.preventDefault();
@@ -728,41 +1011,86 @@
             signer_name: f.signer_name.value.trim(),
             ...calc
           };
-          const res = await api('documents.save', {
+          const isEdit = editingDoc && editingDoc.type === 'QUOTATION';
+          const res = await api(isEdit ? 'documents.update' : 'documents.save', {
+            ...(isEdit ? { doc_id: editingDoc.doc_id } : {}),
             type: 'QUOTATION',
             customer_name: data.customer_name,
             title: `${data.model} (${data.serial})`,
             total_amount: data.grand_total,
             data
           });
-          showNotice('Penawaran tersimpan: ' + res.number);
+          editingDoc = null;
+          showNotice((isEdit ? 'Penawaran diperbarui: ' : 'Penawaran tersimpan: ') + res.number);
           printQuotationLG(res.number, data, res.created_at);
         });
         return;
       }
 
       if (page === 'bast') {
+        await loadMaster(false);
         c.innerHTML = `
           <div class="card">
-            <h3 style="margin-top:0">Buat Surat Berita Acara (BAST)</h3>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+              <h3 style="margin:0">${editingDoc && editingDoc.type === 'BAST' ? 'Edit Berita Acara (BAST) — ' + esc(editingDoc.number) : 'Buat Surat Berita Acara (BAST)'}</h3>
+              ${editingDoc && editingDoc.type === 'BAST' ? '<button type="button" class="secondary" style="padding:4px 10px;min-height:32px" id="cancelEditBtn">Batal Edit</button>' : ''}
+            </div>
             <form id="bForm">
               <div class="form-grid">
-                <div><label>Nama Pihak / Pelanggan</label><input name="customer_name" required></div>
-                <div><label>Perihal / Judul BAST</label><input name="title" required placeholder="Serah Terima Pekerjaan"></div>
+                <div>
+                  <label>Nama Pihak / Pelanggan *</label>
+                  <input name="customer_name" list="dlCustomers" required placeholder="Pilih dari master atau ketik baru">
+                </div>
+                <div>
+                  <label>Kode Model (opsional)</label>
+                  <input name="model" list="dlModels" placeholder="Pilih dari Master Kode Model">
+                </div>
+                <div><label>Serial Unit (opsional)</label><input name="serial" placeholder="Nomor seri unit"></div>
+                <div><label>Perihal / Judul BAST *</label><input name="title" required placeholder="Serah Terima Pekerjaan"></div>
               </div>
-              <label>Isi / Keterangan Pekerjaan</label>
+              <label>Pilih Barang / Jasa dari Master (opsional, otomatis ditambahkan ke keterangan)</label>
+              <div class="form-grid">
+                <input id="bPartPick" list="dlPartNos" placeholder="Cari No. Part / Jasa untuk disisipkan">
+                <button type="button" class="secondary" id="bInsertPart">+ Sisipkan ke Keterangan</button>
+              </div>
+              <label>Isi / Keterangan Pekerjaan *</label>
               <textarea name="notes" rows="4" required placeholder="Tuliskan detail barang/pekerjaan yang diserahterimakan..."></textarea>
               <br><br>
-              <button type="submit">Simpan &amp; Cetak PDF</button>
+              <button type="submit">${editingDoc && editingDoc.type === 'BAST' ? 'Update &amp; Cetak PDF' : 'Simpan &amp; Cetak PDF'}</button>
             </form>
           </div>`;
-        $('#bForm').addEventListener('submit', async e => {
+        const f = $('#bForm');
+        const cancelBtnB = $('#cancelEditBtn');
+        if (cancelBtnB) cancelBtnB.addEventListener('click', () => renderPage('history'));
+        if (editingDoc && editingDoc.type === 'BAST') {
+          const ed = editingDoc.data || {};
+          f.customer_name.value = ed.customer_name || '';
+          f.model.value = ed.model || '';
+          f.serial.value = ed.serial || '';
+          f.title.value = ed.title || '';
+          f.notes.value = ed.notes || '';
+        }
+        $('#bInsertPart').addEventListener('click', () => {
+          const val = $('#bPartPick').value.trim();
+          const prod = findProductByPartOrName(val, val);
+          if (!prod) return;
+          const line = `- ${prod.part_no} | ${prod.name} (${rp(prod.price)})`;
+          f.notes.value = (f.notes.value ? f.notes.value + '\n' : '') + line;
+          $('#bPartPick').value = '';
+        });
+        f.addEventListener('submit', async e => {
           e.preventDefault();
-          const d = Object.fromEntries(new FormData(e.target));
-          const res = await api('documents.save', { type: 'BAST', customer_name: d.customer_name, title: d.title, total_amount: 0, data: d });
-          showNotice('BAST tersimpan: ' + res.number);
+          const d = Object.fromEntries(new FormData(f));
+          const isEdit = editingDoc && editingDoc.type === 'BAST';
+          const res = await api(isEdit ? 'documents.update' : 'documents.save', {
+            ...(isEdit ? { doc_id: editingDoc.doc_id } : {}),
+            type: 'BAST', customer_name: d.customer_name, title: d.title, total_amount: 0, data: d
+          });
+          editingDoc = null;
+          showNotice((isEdit ? 'BAST diperbarui: ' : 'BAST tersimpan: ') + res.number);
           printSimpleDocument('BERITA ACARA SERAH TERIMA', res.number, d.customer_name, `
             <p><strong>Perihal:</strong> ${esc(d.title)}</p>
+            ${d.model ? `<p><strong>Model / Serial:</strong> ${esc(d.model)}${d.serial ? ' / ' + esc(d.serial) : ''}</p>` : ''}
             <p style="white-space:pre-wrap;line-height:1.6">${esc(d.notes)}</p>
           `);
         });
@@ -770,14 +1098,18 @@
       }
 
       if (page === 'calc') {
+        await loadMaster(false);
         const todayStr = new Date().toISOString().slice(0, 10);
         c.innerHTML = `
           <div class="card">
-            <h3 style="margin-top:0">Kalkulator Nilai / Depresiasi Unit</h3>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+              <h3 style="margin:0">${editingDoc && editingDoc.type === 'CALC' ? 'Edit Kalkulasi Depresiasi — ' + esc(editingDoc.number) : 'Kalkulator Nilai / Depresiasi Unit'}</h3>
+              ${editingDoc && editingDoc.type === 'CALC' ? '<button type="button" class="secondary" style="padding:4px 10px;min-height:32px" id="cancelEditBtn">Batal Edit</button>' : ''}
+            </div>
             <form id="cForm">
               <div class="form-grid">
-                <div><label>Nama Konsumen *</label><input name="customer_name" required placeholder="Contoh: YUYUN"></div>
-                <div><label>Model Unit *</label><input name="model" required placeholder="Contoh: 75UR7550PSC"></div>
+                <div><label>Nama Konsumen *</label><input name="customer_name" list="dlCustomers" required placeholder="Pilih dari master atau ketik baru"></div>
+                <div><label>Model Unit *</label><input name="model" list="dlModels" required placeholder="Pilih Kode Model atau ketik baru"></div>
                 <div><label>Serial Unit *</label><input name="serial" required placeholder="Contoh: 411INHZ6G969"></div>
                 <div><label>Harga Pembelian (Rp) *</label><input name="purchase_price" type="number" min="0" required></div>
                 <div><label>Tanggal Pembelian *</label><input name="purchase_date" type="date" required></div>
@@ -798,7 +1130,7 @@
                     <span id="optBadge_${i}" class="badge" style="display:none;background:#dcfce7;color:#166534">Rekomendasi Ekonomis</span>
                   </div>
                   <div class="form-grid">
-                    <input name="opt_model_${i}" placeholder="Model Unit Pengganti ${i}">
+                    <input name="opt_model_${i}" list="dlModels" placeholder="Pilih Model Unit Pengganti ${i}">
                     <input name="opt_price_${i}" type="number" min="0" placeholder="Harga Unit (Rp)">
                     <input name="opt_policy_${i}" type="number" min="0" value="0" placeholder="Kebijakan (Rp)">
                     <div style="display:flex;align-items:center;font-size:13px;font-weight:700;color:var(--primary)">
@@ -808,11 +1140,11 @@
                 </div>
               `).join('')}
 
-              <div class="summary-box" id="recBox" style="background:#eef6ff;border-color:#bfdbfe">
+              <div class="summary-box" id="recBox" style="background:#fdf2f4;border-color:#f9d5dc">
                 <div class="summary-row"><span><strong>Rekomendasi Ekonomis:</strong></span><span id="recText">-</span></div>
               </div>
 
-              <button type="submit" style="width:100%">Simpan &amp; Cetak PDF (A4)</button>
+              <button type="submit" style="width:100%">${editingDoc && editingDoc.type === 'CALC' ? 'Update &amp; Cetak PDF (A4)' : 'Simpan &amp; Cetak PDF (A4)'}</button>
             </form>
           </div>`;
 
@@ -871,6 +1203,50 @@
           return { age_years: years, age_label: label, rate_a: rateA, unit_value: unitVal, options, recommended_index: bestIdx };
         };
 
+        const cancelBtnQ = $('#cancelEditBtn');
+        if (cancelBtnQ) cancelBtnQ.addEventListener('click', () => renderPage('history'));
+        if (editingDoc && editingDoc.type === 'QUOTATION') {
+          const ed = editingDoc.data || {};
+          f.customer_name.value = ed.customer_name || '';
+          f.model.value = ed.model || '';
+          f.serial.value = ed.serial || '';
+          f.issue.value = ed.issue || '';
+          f.email.value = ed.email || '';
+          f.signer_name.value = ed.signer_name || profile?.name || '';
+          f.repair.value = ed.repair ?? 0;
+          f.night.value = ed.night ?? 0;
+          f.visit.value = ed.visit ?? 0;
+          f.material.value = ed.material ?? 0;
+          f.other.value = ed.other ?? 0;
+          const items = Array.isArray(ed.items) ? ed.items : [];
+          for (let i = 1; i <= 5; i++) {
+            const it = items[i - 1];
+            f[`p_no_${i}`].value = it ? (it.part_no || '') : '';
+            f[`p_name_${i}`].value = it ? (it.name || '') : '';
+            f[`p_qty_${i}`].value = it ? (it.qty ?? 1) : '';
+            f[`p_price_${i}`].value = it ? (it.price ?? '') : '';
+          }
+          compute();
+        }
+        const cancelBtnC = $('#cancelEditBtn');
+        if (cancelBtnC) cancelBtnC.addEventListener('click', () => renderPage('history'));
+        if (editingDoc && editingDoc.type === 'CALC') {
+          const ed = editingDoc.data || {};
+          f.customer_name.value = ed.customer_name || '';
+          f.model.value = ed.model || '';
+          f.serial.value = ed.serial || '';
+          f.purchase_price.value = ed.purchase_price ?? '';
+          f.purchase_date.value = ed.purchase_date || '';
+          f.report_date.value = ed.report_date || todayStr;
+          const opts = Array.isArray(ed.options) ? ed.options : [];
+          for (let i = 1; i <= 3; i++) {
+            const o = opts[i - 1];
+            f[`opt_model_${i}`].value = o ? (o.model || '') : '';
+            f[`opt_price_${i}`].value = o ? (o.price ?? '') : '';
+            f[`opt_policy_${i}`].value = o ? (o.policy ?? 0) : 0;
+          }
+          compute();
+        }
         f.addEventListener('input', compute);
         f.addEventListener('submit', async e => {
           e.preventDefault();
@@ -885,14 +1261,17 @@
             ...calc
           };
           const bestPay = calc.recommended_index >= 0 ? calc.options[calc.recommended_index].payable : calc.unit_value;
-          const res = await api('documents.save', {
+          const isEdit = editingDoc && editingDoc.type === 'CALC';
+          const res = await api(isEdit ? 'documents.update' : 'documents.save', {
+            ...(isEdit ? { doc_id: editingDoc.doc_id } : {}),
             type: 'CALC',
             customer_name: data.customer_name,
             title: `${data.model} (${data.serial})`,
             total_amount: bestPay,
             data
           });
-          showNotice('Kalkulasi tersimpan: ' + res.number);
+          editingDoc = null;
+          showNotice((isEdit ? 'Kalkulasi diperbarui: ' : 'Kalkulasi tersimpan: ') + res.number);
           printCalcDepreciation(res.number, data, res.created_at);
         });
         return;
@@ -900,6 +1279,8 @@
 
       if (page === 'customers') {
         const rows = await api('customers.list');
+        master.customers = rows;
+        updateDatalists();
         c.innerHTML = `
           <div class="card">
             <h3 style="margin-top:0">Tambah Pelanggan</h3>
@@ -915,7 +1296,7 @@
         $('#custForm').addEventListener('submit', async e => {
           e.preventDefault();
           await api('customers.add', Object.fromEntries(new FormData(e.target)));
-          showNotice('Pelanggan ditambahkan');
+          showNotice('Pelanggan ditambahkan & siap dipilih di dokumen');
           renderPage('customers');
         });
         return;
@@ -923,6 +1304,8 @@
 
       if (page === 'products') {
         const rows = await api('products.list');
+        master.products = rows;
+        updateDatalists();
         const canAdd = ['SUPER_ADMIN', 'ADMIN'].includes(profile.role);
         c.innerHTML = (canAdd ? `
           <div class="card">
@@ -938,8 +1321,33 @@
         if (pf) pf.addEventListener('submit', async e => {
           e.preventDefault();
           await api('products.add', Object.fromEntries(new FormData(pf)));
-          showNotice('Barang ditambahkan');
+          showNotice('Barang/Jasa ditambahkan & siap dipilih di dokumen');
           renderPage('products');
+        });
+        return;
+      }
+
+      if (page === 'models') {
+        const rows = await api('models.list');
+        master.models = rows;
+        updateDatalists();
+        c.innerHTML = `
+          <div class="card">
+            <h3 style="margin-top:0">Tambah Kode Model</h3>
+            <form id="modelForm" class="form-grid">
+              <input name="model_code" placeholder="Kode Model * (cth: 75UR7550PSC)" required>
+              <input name="category" placeholder="Kategori (cth: TV, AC, Kulkas)">
+              <input name="brand" value="LG" placeholder="Merek">
+              <input name="description" placeholder="Keterangan singkat">
+              <button type="submit">Simpan Kode Model</button>
+            </form>
+          </div>
+          ${makeTable(rows, ['model_code', 'category', 'brand', 'description', 'created_by'])}`;
+        $('#modelForm').addEventListener('submit', async e => {
+          e.preventDefault();
+          await api('models.add', Object.fromEntries(new FormData(e.target)));
+          showNotice('Kode Model ditambahkan & siap dipilih di dokumen');
+          renderPage('models');
         });
         return;
       }
@@ -956,10 +1364,22 @@
                 <td>${esc(r.customer_name)}</td>
                 <td>${rp(r.total_amount)}</td>
                 <td>${esc(r.created_by)}</td>
-                <td><button class="secondary" style="padding:4px 10px;min-height:32px" data-print="${i}">PDF</button></td>
+                <td style="display:flex;gap:6px">
+                  <button class="secondary" style="padding:4px 10px;min-height:32px" data-edit="${i}">Edit</button>
+                  <button class="secondary" style="padding:4px 10px;min-height:32px" data-print="${i}">PDF</button>
+                </td>
               </tr>`).join('') : '<tr><td colspan="6" class="muted">Belum ada dokumen.</td></tr>'}
             </tbody>
           </table></div></div>`;
+        c.querySelectorAll('[data-edit]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const r = rows[Number(btn.dataset.edit)];
+            const d = JSON.parse(r.data_json || '{}');
+            editingDoc = { doc_id: r.doc_id, type: r.type, number: r.number, created_at: r.created_at, data: d };
+            const pageMap = { QUOTATION: 'quotation', BAST: 'bast', CALC: 'calc' };
+            renderPage(pageMap[r.type] || 'history', { keepEdit: true });
+          });
+        });
         c.querySelectorAll('[data-print]').forEach(btn => {
           btn.addEventListener('click', () => {
             const r = rows[Number(btn.dataset.print)];
@@ -969,7 +1389,7 @@
             } else if (r.type === 'CALC') {
               printCalcDepreciation(r.number, d, r.created_at);
             } else {
-              printSimpleDocument(r.type + ' — ' + r.title, r.number, r.customer_name, `<p><strong>Total:</strong> ${rp(r.total_amount)}</p><pre style="white-space:pre-wrap;font-family:inherit">${esc(d.notes || '')}</pre>`);
+              printSimpleDocument(r.type + ' — ' + r.title, r.number, r.customer_name, `<p><strong>Perihal:</strong> ${esc(d.title || r.title)}</p>${d.model ? `<p><strong>Model / Serial:</strong> ${esc(d.model)}${d.serial ? ' / ' + esc(d.serial) : ''}</p>` : ''}<pre style="white-space:pre-wrap;font-family:inherit">${esc(d.notes || '')}</pre>`);
             }
           });
         });
@@ -1058,6 +1478,15 @@
     renderPage(btn.dataset.page);
     closeDrawer();
   });
+  const bottomNav = $('#bottomNav');
+  if (bottomNav) {
+    bottomNav.addEventListener('click', e => {
+      const btn = e.target.closest('button[data-page]');
+      if (!btn) return;
+      renderPage(btn.dataset.page);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
 
   if (token) enterApp();
 })();
