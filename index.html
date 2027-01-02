@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>LGEID DPS </title>
+  <title>LGEID DPS</title>
   <style>
     :root {
       --bg: #f8f7f6;
@@ -52,7 +52,8 @@
 
     /* Login — Glassmorphism (LG Corporate Precision) */
     #loginView {
-      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
+      min-height: 100vh;
+      min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 20px;
       position: relative; overflow: hidden;
       background:
         radial-gradient(circle at 15% 20%, rgba(165, 0, 52, 0.42) 0%, transparent 45%),
@@ -159,7 +160,7 @@
     .drawer-user { color: #f8fafc; font-weight: 600; margin-bottom: 2px; }
     .drawer-role { color: #94a3b8; font-size: 11px; margin-bottom: 10px; }
 
-    .app-shell { min-height: 100vh; display: flex; flex-direction: column; }
+    .app-shell { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; overflow-x: clip; }
     header.topbar {
       position: sticky; top: 0; z-index: 30;
       background: #ffffff; color: var(--primary);
@@ -438,6 +439,55 @@
       .bottom-nav { display: none !important; }
     }
 
+
+    /* === V1.4.5 UX AUDIT ENHANCEMENTS === */
+    .action-group {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: nowrap;
+    }
+    button.is-loading {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      opacity: 0.85;
+      cursor: wait;
+    }
+    .spinner-sm {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #ffffff;
+      animation: spin .75s linear infinite;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    button.secondary .spinner-sm {
+      border-color: rgba(165, 0, 52, 0.25);
+      border-top-color: var(--lg-red);
+    }
+    /* Sticky right action column on mobile/tablet horizontal table scroll */
+    @media (max-width: 899px) {
+      .table-wrap table { min-width: 520px; }
+      .table-wrap th.col-action,
+      .table-wrap td.col-action {
+        position: sticky;
+        right: 0;
+        background: #ffffff;
+        box-shadow: -4px 0 8px rgba(0, 0, 0, 0.06);
+        z-index: 2;
+      }
+      .table-wrap th.col-action { background: #f8fafc; }
+    }
+    /* Clean card header wrapping on very small screens (<380px) */
+    @media (max-width: 380px) {
+      .topbar-title { font-size: 14px; }
+      .kpi h2 { font-size: 20px; }
+      .bottom-nav button { font-size: 10px; }
+    }
   </style>
 </head>
 <body>
@@ -470,7 +520,7 @@
     <div class="drawer-brand">
       <div>
         <div class="logo">ADM - LGEID DPS</div>
-        <div class="ver">v1.4.5 Stable • © 2027 | SUMARTA </div>
+        <div class="ver">v1.4.5 Stable • © 2027 | SUMARTA</div>
       </div>
       <button class="drawer-close" id="drawerCloseBtn" aria-label="Tutup menu">✕</button>
     </div>
@@ -483,7 +533,7 @@
       <button data-page="quotation">🧾 <span>Penawaran Harga</span></button>
       <button data-page="bast">📄 <span>Berita Acara</span></button>
       <button data-page="calc">🧮 <span>Kalkulator Depresiasi</span></button>
-      <button data-page="history">🗂️ <span>History &amp; Cetak PDF</span></button>
+      <button data-page="history">🗂️ <span>History &amp; PDF</span></button>
 
       <div class="nav-group">Master Data</div>
       <button data-page="customers">👥 <span>Pelanggan</span></button>
@@ -680,6 +730,23 @@
       try { await loadMaster(true); } catch (_) {}
     }
     return added;
+  }
+
+  function setBtnLoading(btn, loading, loadingText = 'Memproses...') {
+    if (!btn) return;
+    if (loading) {
+      if (!btn.dataset.origHtml) btn.dataset.origHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.classList.add('is-loading');
+      btn.innerHTML = `<span class="spinner-sm" aria-hidden="true"></span><span>${esc(loadingText)}</span>`;
+    } else {
+      btn.disabled = false;
+      btn.classList.remove('is-loading');
+      if (btn.dataset.origHtml) {
+        btn.innerHTML = btn.dataset.origHtml;
+        delete btn.dataset.origHtml;
+      }
+    }
   }
 
   function showNotice(text, isErr = false) {
@@ -1192,6 +1259,9 @@
         f.addEventListener('input', compute);
         f.addEventListener('submit', async e => {
           e.preventDefault();
+          const submitBtn = f.querySelector('button[type="submit"]');
+          setBtnLoading(submitBtn, true, 'Menyimpan...');
+          try {
           const calc = compute();
           const data = {
             customer_name: f.customer_name.value.trim(),
@@ -1218,6 +1288,11 @@
           editingDoc = null;
           showNotice((isEdit ? 'Penawaran diperbarui: ' : 'Penawaran tersimpan: ') + res.number + syncNote);
           printQuotationLG(res.number, data, res.created_at);
+          } catch (err) {
+            showNotice(err.message, true);
+          } finally {
+            setBtnLoading(submitBtn, false);
+          }
         });
         return;
       }
@@ -1275,6 +1350,9 @@
         });
         f.addEventListener('submit', async e => {
           e.preventDefault();
+          const submitBtn = f.querySelector('button[type="submit"]');
+          setBtnLoading(submitBtn, true, 'Menyimpan...');
+          try {
           const d = Object.fromEntries(new FormData(f));
           const isEdit = editingDoc && editingDoc.type === 'BAST';
           const res = await api(isEdit ? 'documents.update' : 'documents.save', {
@@ -1292,6 +1370,11 @@
             ${d.model ? `<p><strong>Model / Serial:</strong> ${esc(d.model)}${d.serial ? ' / ' + esc(d.serial) : ''}</p>` : ''}
             <p style="white-space:pre-wrap;line-height:1.6">${esc(d.notes)}</p>
           `);
+          } catch (err) {
+            showNotice(err.message, true);
+          } finally {
+            setBtnLoading(submitBtn, false);
+          }
         });
         return;
       }
@@ -1449,6 +1532,9 @@
         f.addEventListener('input', compute);
         f.addEventListener('submit', async e => {
           e.preventDefault();
+          const submitBtn = f.querySelector('button[type="submit"]');
+          setBtnLoading(submitBtn, true, 'Menyimpan...');
+          try {
           const calc = compute();
           const data = {
             customer_name: f.customer_name.value.trim(),
@@ -1476,6 +1562,11 @@
           editingDoc = null;
           showNotice((isEdit ? 'Kalkulasi diperbarui: ' : 'Kalkulasi tersimpan: ') + res.number + syncNote);
           printCalcDepreciation(res.number, data, res.created_at);
+          } catch (err) {
+            showNotice(err.message, true);
+          } finally {
+            setBtnLoading(submitBtn, false);
+          }
         });
         return;
       }
@@ -1501,7 +1592,7 @@
             </form>
           </div>
           <div class="card table-wrap"><table>
-            <thead><tr><th>Nama</th><th>Telepon</th><th>Email</th><th>Alamat</th><th>Oleh</th>${isSA ? '<th>Aksi</th>' : ''}</tr></thead>
+            <thead><tr><th>Nama</th><th>Telepon</th><th>Email</th><th>Alamat</th><th>Oleh</th>${isSA ? '<th class="col-action">Aksi</th>' : ''}</tr></thead>
             <tbody>${rows.length ? rows.map((r, i) => `
               <tr>
                 <td><strong>${esc(r.name)}</strong></td>
@@ -1509,10 +1600,10 @@
                 <td>${esc(r.email)}</td>
                 <td>${esc(r.address)}</td>
                 <td>${esc(r.created_by)}</td>
-                ${isSA ? `<td style="display:flex;gap:6px">
+                ${isSA ? `<td class="col-action"><div class="action-group">
                   <button class="secondary" style="padding:4px 10px;min-height:32px" data-cedit="${i}">Edit</button>
                   <button class="danger" style="padding:4px 10px;min-height:32px" data-cdel="${i}">Hapus</button>
-                </td>` : ''}
+                </div></td>` : ''}
               </tr>`).join('') : `<tr><td colspan="${isSA ? 6 : 5}" class="muted">Belum ada data.</td></tr>`}
             </tbody>
           </table></div>`;
@@ -1583,17 +1674,17 @@
             </form>
           </div>` : '') + `
           <div class="card table-wrap"><table>
-            <thead><tr><th>Part No</th><th>Nama Barang/Jasa</th><th>Harga</th><th>Oleh</th>${isSA ? '<th>Aksi</th>' : ''}</tr></thead>
+            <thead><tr><th>Part No</th><th>Nama Barang/Jasa</th><th>Harga</th><th>Oleh</th>${isSA ? '<th class="col-action">Aksi</th>' : ''}</tr></thead>
             <tbody>${rows.length ? rows.map((r, i) => `
               <tr>
                 <td><strong>${esc(r.part_no)}</strong></td>
                 <td>${esc(r.name)}</td>
                 <td>${rp(r.price)}</td>
                 <td>${esc(r.created_by)}</td>
-                ${isSA ? `<td style="display:flex;gap:6px">
+                ${isSA ? `<td class="col-action"><div class="action-group">
                   <button class="secondary" style="padding:4px 10px;min-height:32px" data-pedit="${i}">Edit</button>
                   <button class="danger" style="padding:4px 10px;min-height:32px" data-pdel="${i}">Hapus</button>
-                </td>` : ''}
+                </div></td>` : ''}
               </tr>`).join('') : `<tr><td colspan="${isSA ? 5 : 4}" class="muted">Belum ada data.</td></tr>`}
             </tbody>
           </table></div>`;
@@ -1665,7 +1756,7 @@
             </form>
           </div>
           <div class="card table-wrap"><table>
-            <thead><tr><th>Kode Model</th><th>Kategori</th><th>Merek</th><th>Keterangan</th><th>Oleh</th>${isSA ? '<th>Aksi</th>' : ''}</tr></thead>
+            <thead><tr><th>Kode Model</th><th>Kategori</th><th>Merek</th><th>Keterangan</th><th>Oleh</th>${isSA ? '<th class="col-action">Aksi</th>' : ''}</tr></thead>
             <tbody>${rows.length ? rows.map((r, i) => `
               <tr>
                 <td><strong>${esc(r.model_code)}</strong></td>
@@ -1673,10 +1764,10 @@
                 <td>${esc(r.brand)}</td>
                 <td>${esc(r.description)}</td>
                 <td>${esc(r.created_by)}</td>
-                ${isSA ? `<td style="display:flex;gap:6px">
+                ${isSA ? `<td class="col-action"><div class="action-group">
                   <button class="secondary" style="padding:4px 10px;min-height:32px" data-medit="${i}">Edit</button>
                   <button class="danger" style="padding:4px 10px;min-height:32px" data-mdel="${i}">Hapus</button>
-                </td>` : ''}
+                </div></td>` : ''}
               </tr>`).join('') : `<tr><td colspan="${isSA ? 6 : 5}" class="muted">Belum ada data.</td></tr>`}
             </tbody>
           </table></div>`;
@@ -1747,7 +1838,7 @@
             </div>
           </div>
           <div class="table-wrap"><table>
-            <thead><tr><th>No. Dokumen</th><th>Tipe</th><th>Pelanggan</th><th>Total</th><th>Oleh</th><th>Aksi</th></tr></thead>
+            <thead><tr><th>No. Dokumen</th><th>Tipe</th><th>Pelanggan</th><th>Total</th><th>Oleh</th><th class="col-action">Aksi</th></tr></thead>
             <tbody id="historyTbody"></tbody>
           </table></div></div>`;
 
@@ -1772,10 +1863,10 @@
               <td>${esc(r.customer_name)}</td>
               <td>${rp(r.total_amount)}</td>
               <td>${esc(r.created_by)}</td>
-              <td style="display:flex;gap:6px">
+              <td class="col-action"><div class="action-group">
                 <button class="secondary" style="padding:4px 10px;min-height:32px" data-edit="${origIdx}">Edit</button>
                 <button class="secondary" style="padding:4px 10px;min-height:32px" data-print="${origIdx}">PDF</button>
-              </td>
+              </div></td>
             </tr>`).join('') : '<tr><td colspan="6" class="muted">Tidak ada dokumen yang cocok.</td></tr>';
 
           tbody.querySelectorAll('[data-edit]').forEach(btn => {
@@ -1838,7 +1929,7 @@
             </form>
           </div>
           <div class="card table-wrap"><table>
-            <thead><tr><th>Username</th><th>Nama</th><th>Role</th><th>Status</th><th>Email</th><th>Aksi</th></tr></thead>
+            <thead><tr><th>Username</th><th>Nama</th><th>Role</th><th>Status</th><th>Email</th><th class="col-action">Aksi</th></tr></thead>
             <tbody>${rows.length ? rows.map((r, i) => {
               const isSelf = String(r.username || '').toUpperCase() === String(profile.username || '').toUpperCase();
               return `<tr>
@@ -1847,10 +1938,10 @@
                 <td><span class="badge">${esc(r.role)}</span></td>
                 <td>${esc(r.status)}</td>
                 <td>${esc(r.email)}</td>
-                <td style="display:flex;gap:6px">
+                <td class="col-action"><div class="action-group">
                   <button class="secondary" style="padding:4px 10px;min-height:32px" data-uedit="${i}">Edit</button>
                   <button class="danger" style="padding:4px 10px;min-height:32px" data-udel="${i}" ${isSelf ? 'disabled title="Tidak dapat menghapus akun sendiri"' : ''}>Hapus</button>
-                </td>
+                </div></td>
               </tr>`;
             }).join('') : '<tr><td colspan="6" class="muted">Belum ada data user.</td></tr>'}
             </tbody>
