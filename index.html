@@ -488,6 +488,66 @@
       .kpi h2 { font-size: 20px; }
       .bottom-nav button { font-size: 10px; }
     }
+
+    /* === DASHBOARD INFORMATIF V1.4.5 === */
+    .kpi-card-btn {
+      cursor: pointer;
+      transition: transform .12s ease, border-color .15s ease, box-shadow .15s ease;
+    }
+    .kpi-card-btn:hover {
+      border-color: var(--lg-red);
+      box-shadow: 0 4px 12px rgba(165, 0, 52, 0.08);
+      transform: translateY(-1px);
+    }
+    .dash-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    @media (min-width: 768px) {
+      .dash-grid-2 { grid-template-columns: 1.2fr 1fr; gap: 16px; margin-bottom: 16px; }
+    }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 92px 1fr 48px;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+    .bar-track {
+      height: 10px;
+      background: #f1f5f9;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width .35s ease;
+    }
+    .bar-fill.quo { background: #a50034; }
+    .bar-fill.bast { background: #18181b; }
+    .bar-fill.calc { background: #64748b; }
+    .alert-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+    .alert-pill.ok {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      color: #166534;
+    }
   </style>
 </head>
 <body>
@@ -501,7 +561,7 @@
     <p class="muted">Internal Administration &amp; Operations</p>
     <form id="loginForm">
       <label for="loginUser">Username</label>
-      <input id="loginUser" name="username" autocomplete="username" placeholder="Contoh: LGEID Denpasar" required>
+      <input id="loginUser" name="username" autocomplete="username" placeholder="Contoh: LG DENPASAR" required>
       <label for="loginPass">Password</label>
       <input id="loginPass" name="password" type="password" autocomplete="current-password" placeholder="Masukkan password" required>
       <p id="loginErr" class="msg err" role="alert"></p>
@@ -519,7 +579,7 @@
   <aside class="drawer" id="drawer" aria-label="Navigasi Utama">
     <div class="drawer-brand">
       <div>
-        <div class="logo">ADM - LGEID DPS</div>
+        <div class="logo">ADM - LGEID Denpasar</div>
         <div class="ver">v1.4.5 Stable • © 2027 | SUMARTA</div>
       </div>
       <button class="drawer-close" id="drawerCloseBtn" aria-label="Tutup menu">✕</button>
@@ -531,7 +591,7 @@
 
       <div class="nav-group">Dokumen</div>
       <button data-page="quotation">🧾 <span>Penawaran Harga</span></button>
-      <button data-page="bast">📄 <span>Berita Acara</span></button>
+      <button data-page="bast">📄 <span>Berita Acara (BAST)</span></button>
       <button data-page="calc">🧮 <span>Kalkulator Depresiasi</span></button>
       <button data-page="history">🗂️ <span>History &amp; PDF</span></button>
 
@@ -587,7 +647,7 @@
 (() => {
   'use strict';
 
-  // === URL WEB APP GAS ===
+  // === URL WEB APP GAS  ===
   const API_URL = "https://script.google.com/macros/s/AKfycbzEGvzWtY0Jdobo1Ucf6eJT7Wr8jF1lAMKeSEtCGDVEoSQ4Fll8-aeokM-XooL2hlhh/exec";
 
   let token = localStorage.getItem('ah_token') || '';
@@ -1099,25 +1159,159 @@
 
     try {
       if (page === 'dashboard') {
-        const boot = await api('bootstrap');
+        const [boot, docs] = await Promise.all([
+          api('bootstrap'),
+          api('documents.list').catch(() => [])
+        ]);
         stats = boot.stats;
+        const docList = Array.isArray(docs) ? docs : [];
+
+        // Breakdown tipe dokumen & nilai QUOTATION bulan berjalan
+        const now = new Date();
+        const ymNow = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        let quoCount = 0, bastCount = 0, calcCount = 0;
+        let quoTotalAll = 0, quoTotalMonth = 0, quoMonthCount = 0;
+
+        docList.forEach(d => {
+          const t = String(d.type || '').toUpperCase();
+          const amt = Number(d.total_amount || 0);
+          const created = String(d.created_at || '');
+          if (t === 'QUOTATION') {
+            quoCount++;
+            quoTotalAll += amt;
+            if (created.startsWith(ymNow)) {
+              quoTotalMonth += amt;
+              quoMonthCount++;
+            }
+          } else if (t === 'BAST') {
+            bastCount++;
+          } else if (t === 'CALC') {
+            calcCount++;
+          }
+        });
+
+        const totalDocs = Math.max(docList.length, 1);
+        const pctQuo = Math.round((quoCount / totalDocs) * 100);
+        const pctBast = Math.round((bastCount / totalDocs) * 100);
+        const pctCalc = Math.round((calcCount / totalDocs) * 100);
+
+        // Peringatan data belum lengkap di Master Data
+        const custIncomplete = (master.customers || []).filter(r => !String(r.phone || '').trim() && !String(r.email || '').trim()).length;
+        const modelIncomplete = (master.models || []).filter(r => !String(r.category || '').trim()).length;
+
+        const recentDocs = docList.slice(0, 6);
+        const blnNames = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+        const curMonthLabel = `${blnNames[now.getMonth()]} ${now.getFullYear()}`;
+
         c.innerHTML = `
           <div class="kpi-grid">
-            <div class="card kpi"><span>Dokumen</span><h2>${stats.documents}</h2></div>
-            <div class="card kpi"><span>Pelanggan</span><h2>${stats.customers}</h2></div>
-            <div class="card kpi"><span>Barang/Jasa</span><h2>${stats.products}</h2></div>
-            <div class="card kpi"><span>Kode Model</span><h2>${stats.models}</h2></div>
-            <div class="card kpi"><span>Pengguna</span><h2>${stats.users}</h2></div>
+            <div class="card kpi kpi-card-btn" data-go="history"><span>Dokumen</span><h2>${stats.documents}</h2></div>
+            <div class="card kpi kpi-card-btn" data-go="customers"><span>Pelanggan</span><h2>${stats.customers}</h2></div>
+            <div class="card kpi kpi-card-btn" data-go="products"><span>Barang/Jasa</span><h2>${stats.products}</h2></div>
+            <div class="card kpi kpi-card-btn" data-go="models"><span>Kode Model</span><h2>${stats.models}</h2></div>
+            <div class="card kpi kpi-card-btn" data-go="${profile.role === 'SUPER_ADMIN' ? 'users' : 'dashboard'}"><span>Pengguna</span><h2>${stats.users}</h2></div>
           </div>
-          <div class="card">
-            <h3 style="margin-top:0">Aksi Cepat</h3>
-            <div class="form-grid">
-              <button onclick="document.querySelector('#drawerNav [data-page=quotation]').click()">+ Penawaran Harga LG</button>
-              <button onclick="document.querySelector('#drawerNav [data-page=bast]').click()" class="secondary">+ Berita Acara (BAST)</button>
-              <button onclick="document.querySelector('#drawerNav [data-page=calc]').click()" class="secondary">Kalkulator Depresiasi</button>
-              <button onclick="document.querySelector('#drawerNav [data-page=models]').click()" class="secondary">Master Kode Model</button>
+
+          <div class="dash-grid-2">
+            <div class="card" style="margin-bottom:0">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+                <div>
+                  <h3 style="margin:0">Ringkasan Penawaran &amp; Distribusi</h3>
+                  <div class="muted" style="margin:2px 0 0">Bulan berjalan: ${curMonthLabel}</div>
+                </div>
+                <span class="badge">${quoMonthCount} QUO bulan ini</span>
+              </div>
+              <div class="summary-box" style="margin:0 0 14px;background:#fdf2f4;border-color:#f9d5dc">
+                <div class="summary-row"><span>Nilai Quotation (${curMonthLabel})</span><strong style="color:var(--lg-red)">${rp(quoTotalMonth)}</strong></div>
+                <div class="summary-row"><span>Total Akumulasi Quotation</span><strong>${rp(quoTotalAll)}</strong></div>
+              </div>
+              <div class="bar-row">
+                <span><strong>QUOTATION</strong></span>
+                <div class="bar-track"><div class="bar-fill quo" style="width:${pctQuo}%"></div></div>
+                <span style="text-align:right"><strong>${quoCount}</strong></span>
+              </div>
+              <div class="bar-row">
+                <span><strong>BAST</strong></span>
+                <div class="bar-track"><div class="bar-fill bast" style="width:${pctBast}%"></div></div>
+                <span style="text-align:right"><strong>${bastCount}</strong></span>
+              </div>
+              <div class="bar-row" style="margin-bottom:0">
+                <span><strong>CALC</strong></span>
+                <div class="bar-track"><div class="bar-fill calc" style="width:${pctCalc}%"></div></div>
+                <span style="text-align:right"><strong>${calcCount}</strong></span>
+              </div>
             </div>
+
+            <div class="card" style="margin-bottom:0">
+              <h3 style="margin-top:0">Aksi Cepat</h3>
+              <div class="form-grid" style="margin-bottom:14px">
+                <button onclick="document.querySelector('#drawerNav [data-page=quotation]').click()">+ Penawaran Harga LG</button>
+                <button onclick="document.querySelector('#drawerNav [data-page=bast]').click()" class="secondary">+ Berita Acara (BAST)</button>
+                <button onclick="document.querySelector('#drawerNav [data-page=calc]').click()" class="secondary">Kalkulator Depresiasi</button>
+                <button onclick="document.querySelector('#drawerNav [data-page=models]').click()" class="secondary">Master Kode Model</button>
+              </div>
+              <h4 style="margin:0 0 8px;font-size:13px;color:var(--muted)">Status Kelengkapan Master Data</h4>
+              ${custIncomplete > 0
+                ? `<div class="alert-pill"><span><strong>${custIncomplete} pelanggan</strong> belum memiliki Telepon/Email.</span><button type="button" class="secondary" style="min-height:30px;padding:4px 10px;font-size:12px" data-go="customers">Cek</button></div>`
+                : `<div class="alert-pill ok"><span>Semua data pelanggan memiliki kontak.</span></div>`}
+              ${modelIncomplete > 0
+                ? `<div class="alert-pill"><span><strong>${modelIncomplete} kode model</strong> belum memiliki Kategori.</span><button type="button" class="secondary" style="min-height:30px;padding:4px 10px;font-size:12px" data-go="models">Cek</button></div>`
+                : `<div class="alert-pill ok" style="margin-bottom:0"><span>Semua kode model sudah berkategori.</span></div>`}
+            </div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+              <h3 style="margin:0">Dokumen Terbaru (Recent Activity)</h3>
+              <button type="button" class="secondary" style="min-height:32px;padding:4px 12px;font-size:12.5px" data-go="history">Lihat Semua →</button>
+            </div>
+            <div class="table-wrap"><table>
+              <thead><tr><th>No. Dokumen</th><th>Tipe</th><th>Pelanggan</th><th>Total</th><th>Oleh</th><th class="col-action">Aksi</th></tr></thead>
+              <tbody>
+                ${recentDocs.length ? recentDocs.map((r, i) => `
+                  <tr>
+                    <td><strong>${esc(r.number)}</strong></td>
+                    <td><span class="badge">${esc(r.type)}</span></td>
+                    <td>${esc(r.customer_name)}</td>
+                    <td>${rp(r.total_amount)}</td>
+                    <td>${esc(r.created_by)}</td>
+                    <td class="col-action"><div class="action-group">
+                      <button class="secondary" style="padding:4px 10px;min-height:32px" data-dedit="${i}">Edit</button>
+                      <button class="secondary" style="padding:4px 10px;min-height:32px" data-dprint="${i}">PDF</button>
+                    </div></td>
+                  </tr>`).join('') : '<tr><td colspan="6" class="muted">Belum ada dokumen tersimpan.</td></tr>'}
+              </tbody>
+            </table></div>
           </div>`;
+
+        c.querySelectorAll('[data-go]').forEach(el => {
+          el.addEventListener('click', () => {
+            const target = el.dataset.go;
+            if (target && target !== 'dashboard') renderPage(target);
+          });
+        });
+        c.querySelectorAll('[data-dedit]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const r = recentDocs[Number(btn.dataset.dedit)];
+            const d = JSON.parse(r.data_json || '{}');
+            editingDoc = { doc_id: r.doc_id, type: r.type, number: r.number, created_at: r.created_at, data: d };
+            const pageMap = { QUOTATION: 'quotation', BAST: 'bast', CALC: 'calc' };
+            renderPage(pageMap[r.type] || 'history', { keepEdit: true });
+          });
+        });
+        c.querySelectorAll('[data-dprint]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const r = recentDocs[Number(btn.dataset.dprint)];
+            const d = JSON.parse(r.data_json || '{}');
+            if (r.type === 'QUOTATION') {
+              printQuotationLG(r.number, d, r.created_at);
+            } else if (r.type === 'CALC') {
+              printCalcDepreciation(r.number, d, r.created_at);
+            } else {
+              printSimpleDocument(r.type + ' — ' + r.title, r.number, r.customer_name, `<p><strong>Perihal:</strong> ${esc(d.title || r.title)}</p>${d.model ? `<p><strong>Model / Serial:</strong> ${esc(d.model)}${d.serial ? ' / ' + esc(d.serial) : ''}</p>` : ''}<pre style="white-space:pre-wrap;font-family:inherit">${esc(d.notes || '')}</pre>`);
+            }
+          });
+        });
         return;
       }
 
@@ -1591,22 +1785,22 @@
               <button type="submit" id="custSubmitBtn">Simpan Pelanggan</button>
             </form>
           </div>
-          <div class="card table-wrap"><table>
-            <thead><tr><th>Nama</th><th>Telepon</th><th>Email</th><th>Alamat</th><th>Oleh</th>${isSA ? '<th class="col-action">Aksi</th>' : ''}</tr></thead>
-            <tbody>${rows.length ? rows.map((r, i) => `
-              <tr>
-                <td><strong>${esc(r.name)}</strong></td>
-                <td>${esc(r.phone)}</td>
-                <td>${esc(r.email)}</td>
-                <td>${esc(r.address)}</td>
-                <td>${esc(r.created_by)}</td>
-                ${isSA ? `<td class="col-action"><div class="action-group">
-                  <button class="secondary" style="padding:4px 10px;min-height:32px" data-cedit="${i}">Edit</button>
-                  <button class="danger" style="padding:4px 10px;min-height:32px" data-cdel="${i}">Hapus</button>
-                </div></td>` : ''}
-              </tr>`).join('') : `<tr><td colspan="${isSA ? 6 : 5}" class="muted">Belum ada data.</td></tr>`}
-            </tbody>
-          </table></div>`;
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+              <h3 style="margin:0">Daftar Pelanggan</h3>
+              <span class="muted" id="custCount" style="margin:0">${rows.length} pelanggan</span>
+            </div>
+            <div class="form-grid" style="margin-bottom:12px">
+              <input id="custSearch" type="search" placeholder="Cari Nama, Telepon, Email, Alamat, atau Pembuat...">
+              <div style="display:flex;gap:8px">
+                <button type="button" class="secondary" id="custResetBtn" style="white-space:nowrap">Reset</button>
+              </div>
+            </div>
+            <div class="table-wrap"><table>
+              <thead><tr><th>Nama</th><th>Telepon</th><th>Email</th><th>Alamat</th><th>Oleh</th>${isSA ? '<th class="col-action">Aksi</th>' : ''}</tr></thead>
+              <tbody id="custTbody"></tbody>
+            </table></div>
+          </div>`;
         const cf = $('#custForm');
         $('#custCancelEdit').addEventListener('click', () => {
           editCustOrig = null;
@@ -1627,29 +1821,52 @@
           }
           renderPage('customers');
         });
-        c.querySelectorAll('[data-cedit]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const r = rows[Number(btn.dataset.cedit)];
-            editCustOrig = r.name;
-            cf.name.value = r.name || '';
-            cf.phone.value = r.phone || '';
-            cf.email.value = r.email || '';
-            cf.address.value = r.address || '';
-            $('#custFormTitle').textContent = 'Edit Pelanggan — ' + r.name;
-            $('#custSubmitBtn').textContent = 'Update Pelanggan';
-            $('#custCancelEdit').style.display = '';
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+        const renderCustRows = () => {
+          const q = ($('#custSearch')?.value || '').trim().toLowerCase();
+          const filtered = rows
+            .map((r, origIdx) => ({ r, origIdx }))
+            .filter(({ r }) => !q || [r.name, r.phone, r.email, r.address, r.created_by].join(' ').toLowerCase().includes(q));
+          $('#custCount').textContent = `${filtered.length} dari ${rows.length} pelanggan`;
+          const tbody = $('#custTbody');
+          tbody.innerHTML = filtered.length ? filtered.map(({ r, origIdx }) => `
+            <tr>
+              <td><strong>${esc(r.name)}</strong></td>
+              <td>${esc(r.phone)}</td>
+              <td>${esc(r.email)}</td>
+              <td>${esc(r.address)}</td>
+              <td>${esc(r.created_by)}</td>
+              ${isSA ? `<td class="col-action"><div class="action-group">
+                <button class="secondary" style="padding:4px 10px;min-height:32px" data-cedit="${origIdx}">Edit</button>
+                <button class="danger" style="padding:4px 10px;min-height:32px" data-cdel="${origIdx}">Hapus</button>
+              </div></td>` : ''}
+            </tr>`).join('') : `<tr><td colspan="${isSA ? 6 : 5}" class="muted">Tidak ada pelanggan yang cocok.</td></tr>`;
+          tbody.querySelectorAll('[data-cedit]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const r = rows[Number(btn.dataset.cedit)];
+              editCustOrig = r.name;
+              cf.name.value = r.name || '';
+              cf.phone.value = r.phone || '';
+              cf.email.value = r.email || '';
+              cf.address.value = r.address || '';
+              $('#custFormTitle').textContent = 'Edit Pelanggan — ' + r.name;
+              $('#custSubmitBtn').textContent = 'Update Pelanggan';
+              $('#custCancelEdit').style.display = '';
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
           });
-        });
-        c.querySelectorAll('[data-cdel]').forEach(btn => {
-          btn.addEventListener('click', async () => {
-            const r = rows[Number(btn.dataset.cdel)];
-            if (!confirm('Hapus pelanggan "' + r.name + '"?')) return;
-            await api('customers.delete', { name: r.name });
-            showNotice('Pelanggan dihapus: ' + r.name);
-            renderPage('customers');
+          tbody.querySelectorAll('[data-cdel]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+              const r = rows[Number(btn.dataset.cdel)];
+              if (!confirm('Hapus pelanggan "' + r.name + '"?')) return;
+              await api('customers.delete', { name: r.name });
+              showNotice('Pelanggan dihapus: ' + r.name);
+              renderPage('customers');
+            });
           });
-        });
+        };
+        $('#custSearch').addEventListener('input', renderCustRows);
+        $('#custResetBtn').addEventListener('click', () => { $('#custSearch').value = ''; renderCustRows(); });
+        renderCustRows();
         return;
       }
 
@@ -1673,21 +1890,22 @@
               <button type="submit" id="prodSubmitBtn">Simpan Barang</button>
             </form>
           </div>` : '') + `
-          <div class="card table-wrap"><table>
-            <thead><tr><th>Part No</th><th>Nama Barang/Jasa</th><th>Harga</th><th>Oleh</th>${isSA ? '<th class="col-action">Aksi</th>' : ''}</tr></thead>
-            <tbody>${rows.length ? rows.map((r, i) => `
-              <tr>
-                <td><strong>${esc(r.part_no)}</strong></td>
-                <td>${esc(r.name)}</td>
-                <td>${rp(r.price)}</td>
-                <td>${esc(r.created_by)}</td>
-                ${isSA ? `<td class="col-action"><div class="action-group">
-                  <button class="secondary" style="padding:4px 10px;min-height:32px" data-pedit="${i}">Edit</button>
-                  <button class="danger" style="padding:4px 10px;min-height:32px" data-pdel="${i}">Hapus</button>
-                </div></td>` : ''}
-              </tr>`).join('') : `<tr><td colspan="${isSA ? 5 : 4}" class="muted">Belum ada data.</td></tr>`}
-            </tbody>
-          </table></div>`;
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+              <h3 style="margin:0">Daftar Barang &amp; Jasa</h3>
+              <span class="muted" id="prodCount" style="margin:0">${rows.length} item</span>
+            </div>
+            <div class="form-grid" style="margin-bottom:12px">
+              <input id="prodSearch" type="search" placeholder="Cari Part No, Nama Barang/Jasa, Harga, atau Pembuat...">
+              <div style="display:flex;gap:8px">
+                <button type="button" class="secondary" id="prodResetBtn" style="white-space:nowrap">Reset</button>
+              </div>
+            </div>
+            <div class="table-wrap"><table>
+              <thead><tr><th>Part No</th><th>Nama Barang/Jasa</th><th>Harga</th><th>Oleh</th>${isSA ? '<th class="col-action">Aksi</th>' : ''}</tr></thead>
+              <tbody id="prodTbody"></tbody>
+            </table></div>
+          </div>`;
         const pf = $('#prodForm');
         if (pf) {
           $('#prodCancelEdit').addEventListener('click', () => {
@@ -1710,28 +1928,50 @@
             renderPage('products');
           });
         }
-        c.querySelectorAll('[data-pedit]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const r = rows[Number(btn.dataset.pedit)];
-            editProdOrig = r.part_no;
-            pf.part_no.value = r.part_no || '';
-            pf.name.value = r.name || '';
-            pf.price.value = r.price ?? 0;
-            $('#prodFormTitle').textContent = 'Edit Barang / Jasa — ' + r.part_no;
-            $('#prodSubmitBtn').textContent = 'Update Barang';
-            $('#prodCancelEdit').style.display = '';
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+        const renderProdRows = () => {
+          const q = ($('#prodSearch')?.value || '').trim().toLowerCase();
+          const filtered = rows
+            .map((r, origIdx) => ({ r, origIdx }))
+            .filter(({ r }) => !q || [r.part_no, r.name, r.price, r.created_by].join(' ').toLowerCase().includes(q));
+          $('#prodCount').textContent = `${filtered.length} dari ${rows.length} item`;
+          const tbody = $('#prodTbody');
+          tbody.innerHTML = filtered.length ? filtered.map(({ r, origIdx }) => `
+            <tr>
+              <td><strong>${esc(r.part_no)}</strong></td>
+              <td>${esc(r.name)}</td>
+              <td>${rp(r.price)}</td>
+              <td>${esc(r.created_by)}</td>
+              ${isSA ? `<td class="col-action"><div class="action-group">
+                <button class="secondary" style="padding:4px 10px;min-height:32px" data-pedit="${origIdx}">Edit</button>
+                <button class="danger" style="padding:4px 10px;min-height:32px" data-pdel="${origIdx}">Hapus</button>
+              </div></td>` : ''}
+            </tr>`).join('') : `<tr><td colspan="${isSA ? 5 : 4}" class="muted">Tidak ada barang/jasa yang cocok.</td></tr>`;
+          tbody.querySelectorAll('[data-pedit]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const r = rows[Number(btn.dataset.pedit)];
+              editProdOrig = r.part_no;
+              pf.part_no.value = r.part_no || '';
+              pf.name.value = r.name || '';
+              pf.price.value = r.price ?? 0;
+              $('#prodFormTitle').textContent = 'Edit Barang / Jasa — ' + r.part_no;
+              $('#prodSubmitBtn').textContent = 'Update Barang';
+              $('#prodCancelEdit').style.display = '';
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
           });
-        });
-        c.querySelectorAll('[data-pdel]').forEach(btn => {
-          btn.addEventListener('click', async () => {
-            const r = rows[Number(btn.dataset.pdel)];
-            if (!confirm('Hapus barang/jasa "' + r.part_no + ' - ' + r.name + '"?')) return;
-            await api('products.delete', { part_no: r.part_no });
-            showNotice('Barang/Jasa dihapus: ' + r.part_no);
-            renderPage('products');
+          tbody.querySelectorAll('[data-pdel]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+              const r = rows[Number(btn.dataset.pdel)];
+              if (!confirm('Hapus barang/jasa "' + r.part_no + ' - ' + r.name + '"?')) return;
+              await api('products.delete', { part_no: r.part_no });
+              showNotice('Barang/Jasa dihapus: ' + r.part_no);
+              renderPage('products');
+            });
           });
-        });
+        };
+        $('#prodSearch').addEventListener('input', renderProdRows);
+        $('#prodResetBtn').addEventListener('click', () => { $('#prodSearch').value = ''; renderProdRows(); });
+        renderProdRows();
         return;
       }
 
@@ -1755,22 +1995,22 @@
               <button type="submit" id="modelSubmitBtn">Simpan Kode Model</button>
             </form>
           </div>
-          <div class="card table-wrap"><table>
-            <thead><tr><th>Kode Model</th><th>Kategori</th><th>Merek</th><th>Keterangan</th><th>Oleh</th>${isSA ? '<th class="col-action">Aksi</th>' : ''}</tr></thead>
-            <tbody>${rows.length ? rows.map((r, i) => `
-              <tr>
-                <td><strong>${esc(r.model_code)}</strong></td>
-                <td>${esc(r.category)}</td>
-                <td>${esc(r.brand)}</td>
-                <td>${esc(r.description)}</td>
-                <td>${esc(r.created_by)}</td>
-                ${isSA ? `<td class="col-action"><div class="action-group">
-                  <button class="secondary" style="padding:4px 10px;min-height:32px" data-medit="${i}">Edit</button>
-                  <button class="danger" style="padding:4px 10px;min-height:32px" data-mdel="${i}">Hapus</button>
-                </div></td>` : ''}
-              </tr>`).join('') : `<tr><td colspan="${isSA ? 6 : 5}" class="muted">Belum ada data.</td></tr>`}
-            </tbody>
-          </table></div>`;
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+              <h3 style="margin:0">Daftar Kode Model</h3>
+              <span class="muted" id="modelCount" style="margin:0">${rows.length} model</span>
+            </div>
+            <div class="form-grid" style="margin-bottom:12px">
+              <input id="modelSearch" type="search" placeholder="Cari Kode Model, Kategori, Merek, Keterangan, atau Pembuat...">
+              <div style="display:flex;gap:8px">
+                <button type="button" class="secondary" id="modelResetBtn" style="white-space:nowrap">Reset</button>
+              </div>
+            </div>
+            <div class="table-wrap"><table>
+              <thead><tr><th>Kode Model</th><th>Kategori</th><th>Merek</th><th>Keterangan</th><th>Oleh</th>${isSA ? '<th class="col-action">Aksi</th>' : ''}</tr></thead>
+              <tbody id="modelTbody"></tbody>
+            </table></div>
+          </div>`;
         const mf = $('#modelForm');
         $('#modelCancelEdit').addEventListener('click', () => {
           editModelOrig = null;
@@ -1792,29 +2032,52 @@
           }
           renderPage('models');
         });
-        c.querySelectorAll('[data-medit]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const r = rows[Number(btn.dataset.medit)];
-            editModelOrig = r.model_code;
-            mf.model_code.value = r.model_code || '';
-            mf.category.value = r.category || '';
-            mf.brand.value = r.brand || 'LG';
-            mf.description.value = r.description || '';
-            $('#modelFormTitle').textContent = 'Edit Kode Model — ' + r.model_code;
-            $('#modelSubmitBtn').textContent = 'Update Kode Model';
-            $('#modelCancelEdit').style.display = '';
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+        const renderModelRows = () => {
+          const q = ($('#modelSearch')?.value || '').trim().toLowerCase();
+          const filtered = rows
+            .map((r, origIdx) => ({ r, origIdx }))
+            .filter(({ r }) => !q || [r.model_code, r.category, r.brand, r.description, r.created_by].join(' ').toLowerCase().includes(q));
+          $('#modelCount').textContent = `${filtered.length} dari ${rows.length} model`;
+          const tbody = $('#modelTbody');
+          tbody.innerHTML = filtered.length ? filtered.map(({ r, origIdx }) => `
+            <tr>
+              <td><strong>${esc(r.model_code)}</strong></td>
+              <td>${esc(r.category)}</td>
+              <td>${esc(r.brand)}</td>
+              <td>${esc(r.description)}</td>
+              <td>${esc(r.created_by)}</td>
+              ${isSA ? `<td class="col-action"><div class="action-group">
+                <button class="secondary" style="padding:4px 10px;min-height:32px" data-medit="${origIdx}">Edit</button>
+                <button class="danger" style="padding:4px 10px;min-height:32px" data-mdel="${origIdx}">Hapus</button>
+              </div></td>` : ''}
+            </tr>`).join('') : `<tr><td colspan="${isSA ? 6 : 5}" class="muted">Tidak ada kode model yang cocok.</td></tr>`;
+          tbody.querySelectorAll('[data-medit]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const r = rows[Number(btn.dataset.medit)];
+              editModelOrig = r.model_code;
+              mf.model_code.value = r.model_code || '';
+              mf.category.value = r.category || '';
+              mf.brand.value = r.brand || 'LG';
+              mf.description.value = r.description || '';
+              $('#modelFormTitle').textContent = 'Edit Kode Model — ' + r.model_code;
+              $('#modelSubmitBtn').textContent = 'Update Kode Model';
+              $('#modelCancelEdit').style.display = '';
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
           });
-        });
-        c.querySelectorAll('[data-mdel]').forEach(btn => {
-          btn.addEventListener('click', async () => {
-            const r = rows[Number(btn.dataset.mdel)];
-            if (!confirm('Hapus Kode Model "' + r.model_code + '"?')) return;
-            await api('models.delete', { model_code: r.model_code });
-            showNotice('Kode Model dihapus: ' + r.model_code);
-            renderPage('models');
+          tbody.querySelectorAll('[data-mdel]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+              const r = rows[Number(btn.dataset.mdel)];
+              if (!confirm('Hapus Kode Model "' + r.model_code + '"?')) return;
+              await api('models.delete', { model_code: r.model_code });
+              showNotice('Kode Model dihapus: ' + r.model_code);
+              renderPage('models');
+            });
           });
-        });
+        };
+        $('#modelSearch').addEventListener('input', renderModelRows);
+        $('#modelResetBtn').addEventListener('click', () => { $('#modelSearch').value = ''; renderModelRows(); });
+        renderModelRows();
         return;
       }
 
