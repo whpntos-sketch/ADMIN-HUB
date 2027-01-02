@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>ADM_LGEID DPS — Internal Only</title>
+  <title>LGEID DPS </title>
   <style>
     :root {
       --bg: #f8f7f6;
@@ -50,17 +50,64 @@
     }
     label { display: block; font-size: 13px; color: var(--muted); margin: 8px 0 4px; font-weight: 600; }
 
-    /* Login */
+    /* Login — Glassmorphism (LG Corporate Precision) */
     #loginView {
       min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
+      position: relative; overflow: hidden;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(165, 0, 52, 0.42) 0%, transparent 45%),
+        radial-gradient(circle at 85% 80%, rgba(165, 0, 52, 0.28) 0%, transparent 48%),
+        radial-gradient(circle at 50% 10%, rgba(255, 255, 255, 0.08) 0%, transparent 40%),
+        linear-gradient(135deg, #121215 0%, #1c191b 50%, #2a121a 100%);
     }
     .login-card {
-      width: 100%; max-width: 390px; background: var(--surface);
-      padding: 28px 22px; border-radius: 16px; border: 1px solid var(--border);
-      border-top: 4px solid var(--lg-red);
-      box-shadow: 0 10px 30px rgba(24,24,27,.08);
+      width: 100%; max-width: 400px;
+      background: rgba(255, 255, 255, 0.09);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      padding: 32px 26px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-top: 3px solid var(--lg-red);
+      box-shadow: 0 24px 54px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      position: relative; z-index: 1;
     }
-    .login-card h1 { margin: 0 0 4px; color: var(--primary); font-size: 24px; }
+    .login-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+    .login-brand-dot {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: var(--lg-red); color: #fff; font-weight: 800; font-size: 13px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 14px rgba(165, 0, 52, 0.55);
+      flex-shrink: 0;
+    }
+    .login-card h1 { margin: 0; color: #ffffff; font-size: 22px; letter-spacing: 0.3px; }
+    .login-card .muted { color: rgba(255, 255, 255, 0.68); margin: 4px 0 18px; }
+    .login-card label { color: rgba(255, 255, 255, 0.85); }
+    .login-card input {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+    }
+    .login-card input::placeholder { color: rgba(255, 255, 255, 0.45); }
+    .login-card input:focus {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.45);
+      outline: 2px solid var(--lg-red);
+    }
+    .login-card .msg.err { color: #fca5a5; }
+    #loginBtn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      box-shadow: 0 8px 20px rgba(165, 0, 52, 0.42);
+    }
+    .spinner {
+      width: 17px; height: 17px; border-radius: 50%;
+      border: 2.5px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #ffffff;
+      animation: spin .75s linear infinite;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
     .muted { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
     .hint { font-size: 11.5px; color: var(--accent); margin-top: 3px; }
 
@@ -397,15 +444,21 @@
 
 <section id="loginView">
   <div class="login-card">
-    <h1>ADM - LGEID DPS</h1>
+    <div class="login-brand">
+      <div class="login-brand-dot">LG</div>
+      <h1>ADM - LGEID DPS</h1>
+    </div>
     <p class="muted">Internal Administration &amp; Operations</p>
     <form id="loginForm">
       <label for="loginUser">Username</label>
-      <input id="loginUser" name="username" autocomplete="username" placeholder="Contoh: LGEID DENPASAR" required>
+      <input id="loginUser" name="username" autocomplete="username" placeholder="Contoh: LGEID Denpasar" required>
       <label for="loginPass">Password</label>
       <input id="loginPass" name="password" type="password" autocomplete="current-password" placeholder="Masukkan password" required>
       <p id="loginErr" class="msg err" role="alert"></p>
-      <button type="submit" style="width:100%" id="loginBtn">Masuk</button>
+      <button type="submit" style="width:100%" id="loginBtn">
+        <span class="spinner" id="loginSpinner" style="display:none" aria-hidden="true"></span>
+        <span id="loginBtnText">Masuk</span>
+      </button>
     </form>
   </div>
 </section>
@@ -417,7 +470,7 @@
     <div class="drawer-brand">
       <div>
         <div class="logo">ADM - LGEID DPS</div>
-        <div class="ver">v1.4.5 Stable • © SUMARTA 2027</div>
+        <div class="ver">v1.4.5 Stable • © 2027 | SUMARTA </div>
       </div>
       <button class="drawer-close" id="drawerCloseBtn" aria-label="Tutup menu">✕</button>
     </div>
@@ -428,9 +481,9 @@
 
       <div class="nav-group">Dokumen</div>
       <button data-page="quotation">🧾 <span>Penawaran Harga</span></button>
-      <button data-page="bast">📄 <span>Berita Acara (BAST)</span></button>
+      <button data-page="bast">📄 <span>Berita Acara</span></button>
       <button data-page="calc">🧮 <span>Kalkulator Depresiasi</span></button>
-      <button data-page="history">🗂️ <span>History &amp; PDF</span></button>
+      <button data-page="history">🗂️ <span>History &amp; Cetak PDF</span></button>
 
       <div class="nav-group">Master Data</div>
       <button data-page="customers">👥 <span>Pelanggan</span></button>
@@ -484,7 +537,7 @@
 (() => {
   'use strict';
 
-  // === WAJIB GANTI DENGAN URL WEB APP GAS ANDA ===
+  // === URL WEB APP GAS ===
   const API_URL = "https://script.google.com/macros/s/AKfycbzEGvzWtY0Jdobo1Ucf6eJT7Wr8jF1lAMKeSEtCGDVEoSQ4Fll8-aeokM-XooL2hlhh/exec";
 
   let token = localStorage.getItem('ah_token') || '';
@@ -1847,7 +1900,12 @@
   $('#loginForm').addEventListener('submit', async e => {
     e.preventDefault();
     const btn = $('#loginBtn');
-    btn.disabled = true; $('#loginErr').textContent = '';
+    const spinner = $('#loginSpinner');
+    const btnText = $('#loginBtnText');
+    btn.disabled = true;
+    spinner.style.display = 'inline-block';
+    btnText.textContent = 'Memproses...';
+    $('#loginErr').textContent = '';
     try {
       const res = await api('auth.login', Object.fromEntries(new FormData(e.target)));
       token = res.token;
@@ -1857,6 +1915,8 @@
       $('#loginErr').textContent = err.message;
     } finally {
       btn.disabled = false;
+      spinner.style.display = 'none';
+      btnText.textContent = 'Masuk';
     }
   });
 
