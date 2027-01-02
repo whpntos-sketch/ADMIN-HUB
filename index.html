@@ -561,7 +561,7 @@
     <p class="muted">Internal Administration &amp; Operations</p>
     <form id="loginForm">
       <label for="loginUser">Username</label>
-      <input id="loginUser" name="username" autocomplete="username" placeholder="Contoh: LG DENPASAR" required>
+      <input id="loginUser" name="username" autocomplete="username" placeholder="Contoh: LGEID Denpasar" required>
       <label for="loginPass">Password</label>
       <input id="loginPass" name="password" type="password" autocomplete="current-password" placeholder="Masukkan password" required>
       <p id="loginErr" class="msg err" role="alert"></p>
@@ -579,8 +579,8 @@
   <aside class="drawer" id="drawer" aria-label="Navigasi Utama">
     <div class="drawer-brand">
       <div>
-        <div class="logo">ADM - LGEID Denpasar</div>
-        <div class="ver">v1.4.5 Stable • © 2027 | SUMARTA</div>
+        <div class="logo">LGEID Denpasar</div>
+        <div class="ver">v1.4.5 Stable • ©2027 | SUMARTA</div>
       </div>
       <button class="drawer-close" id="drawerCloseBtn" aria-label="Tutup menu">✕</button>
     </div>
@@ -1791,13 +1791,13 @@
               <span class="muted" id="custCount" style="margin:0">${rows.length} pelanggan</span>
             </div>
             <div class="form-grid" style="margin-bottom:12px">
-              <input id="custSearch" type="search" placeholder="Cari Nama, Telepon, Email, Alamat, atau Pembuat...">
+              <input id="custSearch" type="search" placeholder="Cari Nama, Telepon, Email, atau Alamat...">
               <div style="display:flex;gap:8px">
                 <button type="button" class="secondary" id="custResetBtn" style="white-space:nowrap">Reset</button>
               </div>
             </div>
             <div class="table-wrap"><table>
-              <thead><tr><th>Nama</th><th>Telepon</th><th>Email</th><th>Alamat</th><th>Oleh</th>${isSA ? '<th class="col-action">Aksi</th>' : ''}</tr></thead>
+              <thead><tr><th>Nama</th><th>Telepon</th><th>Email</th><th>Alamat</th>${isSA ? '<th class="col-action">Aksi</th>' : ''}</tr></thead>
               <tbody id="custTbody"></tbody>
             </table></div>
           </div>`;
@@ -1825,7 +1825,7 @@
           const q = ($('#custSearch')?.value || '').trim().toLowerCase();
           const filtered = rows
             .map((r, origIdx) => ({ r, origIdx }))
-            .filter(({ r }) => !q || [r.name, r.phone, r.email, r.address, r.created_by].join(' ').toLowerCase().includes(q));
+            .filter(({ r }) => !q || [r.name, r.phone, r.email, r.address].join(' ').toLowerCase().includes(q));
           $('#custCount').textContent = `${filtered.length} dari ${rows.length} pelanggan`;
           const tbody = $('#custTbody');
           tbody.innerHTML = filtered.length ? filtered.map(({ r, origIdx }) => `
@@ -1834,12 +1834,11 @@
               <td>${esc(r.phone)}</td>
               <td>${esc(r.email)}</td>
               <td>${esc(r.address)}</td>
-              <td>${esc(r.created_by)}</td>
               ${isSA ? `<td class="col-action"><div class="action-group">
                 <button class="secondary" style="padding:4px 10px;min-height:32px" data-cedit="${origIdx}">Edit</button>
                 <button class="danger" style="padding:4px 10px;min-height:32px" data-cdel="${origIdx}">Hapus</button>
               </div></td>` : ''}
-            </tr>`).join('') : `<tr><td colspan="${isSA ? 6 : 5}" class="muted">Tidak ada pelanggan yang cocok.</td></tr>`;
+            </tr>`).join('') : `<tr><td colspan="${isSA ? 5 : 4}" class="muted">Tidak ada pelanggan yang cocok.</td></tr>`;
           tbody.querySelectorAll('[data-cedit]').forEach(btn => {
             btn.addEventListener('click', () => {
               const r = rows[Number(btn.dataset.cedit)];
@@ -1896,13 +1895,13 @@
               <span class="muted" id="prodCount" style="margin:0">${rows.length} item</span>
             </div>
             <div class="form-grid" style="margin-bottom:12px">
-              <input id="prodSearch" type="search" placeholder="Cari Part No, Nama Barang/Jasa, Harga, atau Pembuat...">
+              <input id="prodSearch" type="search" placeholder="Cari Part No, Nama Barang/Jasa, atau Harga...">
               <div style="display:flex;gap:8px">
                 <button type="button" class="secondary" id="prodResetBtn" style="white-space:nowrap">Reset</button>
               </div>
             </div>
             <div class="table-wrap"><table>
-              <thead><tr><th>Part No</th><th>Nama Barang/Jasa</th><th>Harga</th><th>Oleh</th>${isSA ? '<th class="col-action">Aksi</th>' : ''}</tr></thead>
+              <thead><tr><th>Part No</th><th>Nama Barang/Jasa</th><th>Harga</th>${isSA ? '<th class="col-action">Aksi</th>' : ''}</tr></thead>
               <tbody id="prodTbody"></tbody>
             </table></div>
           </div>`;
@@ -1932,7 +1931,7 @@
           const q = ($('#prodSearch')?.value || '').trim().toLowerCase();
           const filtered = rows
             .map((r, origIdx) => ({ r, origIdx }))
-            .filter(({ r }) => !q || [r.part_no, r.name, r.price, r.created_by].join(' ').toLowerCase().includes(q));
+            .filter(({ r }) => !q || [r.part_no, r.name, r.price].join(' ').toLowerCase().includes(q));
           $('#prodCount').textContent = `${filtered.length} dari ${rows.length} item`;
           const tbody = $('#prodTbody');
           tbody.innerHTML = filtered.length ? filtered.map(({ r, origIdx }) => `
@@ -1940,12 +1939,11 @@
               <td><strong>${esc(r.part_no)}</strong></td>
               <td>${esc(r.name)}</td>
               <td>${rp(r.price)}</td>
-              <td>${esc(r.created_by)}</td>
               ${isSA ? `<td class="col-action"><div class="action-group">
                 <button class="secondary" style="padding:4px 10px;min-height:32px" data-pedit="${origIdx}">Edit</button>
                 <button class="danger" style="padding:4px 10px;min-height:32px" data-pdel="${origIdx}">Hapus</button>
               </div></td>` : ''}
-            </tr>`).join('') : `<tr><td colspan="${isSA ? 5 : 4}" class="muted">Tidak ada barang/jasa yang cocok.</td></tr>`;
+            </tr>`).join('') : `<tr><td colspan="${isSA ? 4 : 3}" class="muted">Tidak ada barang/jasa yang cocok.</td></tr>`;
           tbody.querySelectorAll('[data-pedit]').forEach(btn => {
             btn.addEventListener('click', () => {
               const r = rows[Number(btn.dataset.pedit)];
@@ -2001,13 +1999,13 @@
               <span class="muted" id="modelCount" style="margin:0">${rows.length} model</span>
             </div>
             <div class="form-grid" style="margin-bottom:12px">
-              <input id="modelSearch" type="search" placeholder="Cari Kode Model, Kategori, Merek, Keterangan, atau Pembuat...">
+              <input id="modelSearch" type="search" placeholder="Cari Kode Model, Kategori, Merek, atau Keterangan...">
               <div style="display:flex;gap:8px">
                 <button type="button" class="secondary" id="modelResetBtn" style="white-space:nowrap">Reset</button>
               </div>
             </div>
             <div class="table-wrap"><table>
-              <thead><tr><th>Kode Model</th><th>Kategori</th><th>Merek</th><th>Keterangan</th><th>Oleh</th>${isSA ? '<th class="col-action">Aksi</th>' : ''}</tr></thead>
+              <thead><tr><th>Kode Model</th><th>Kategori</th><th>Merek</th><th>Keterangan</th>${isSA ? '<th class="col-action">Aksi</th>' : ''}</tr></thead>
               <tbody id="modelTbody"></tbody>
             </table></div>
           </div>`;
@@ -2036,7 +2034,7 @@
           const q = ($('#modelSearch')?.value || '').trim().toLowerCase();
           const filtered = rows
             .map((r, origIdx) => ({ r, origIdx }))
-            .filter(({ r }) => !q || [r.model_code, r.category, r.brand, r.description, r.created_by].join(' ').toLowerCase().includes(q));
+            .filter(({ r }) => !q || [r.model_code, r.category, r.brand, r.description].join(' ').toLowerCase().includes(q));
           $('#modelCount').textContent = `${filtered.length} dari ${rows.length} model`;
           const tbody = $('#modelTbody');
           tbody.innerHTML = filtered.length ? filtered.map(({ r, origIdx }) => `
@@ -2045,12 +2043,11 @@
               <td>${esc(r.category)}</td>
               <td>${esc(r.brand)}</td>
               <td>${esc(r.description)}</td>
-              <td>${esc(r.created_by)}</td>
               ${isSA ? `<td class="col-action"><div class="action-group">
                 <button class="secondary" style="padding:4px 10px;min-height:32px" data-medit="${origIdx}">Edit</button>
                 <button class="danger" style="padding:4px 10px;min-height:32px" data-mdel="${origIdx}">Hapus</button>
               </div></td>` : ''}
-            </tr>`).join('') : `<tr><td colspan="${isSA ? 6 : 5}" class="muted">Tidak ada kode model yang cocok.</td></tr>`;
+            </tr>`).join('') : `<tr><td colspan="${isSA ? 5 : 4}" class="muted">Tidak ada kode model yang cocok.</td></tr>`;
           tbody.querySelectorAll('[data-medit]').forEach(btn => {
             btn.addEventListener('click', () => {
               const r = rows[Number(btn.dataset.medit)];
