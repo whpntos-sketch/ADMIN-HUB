@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>LGEID_DPS - Internal Only</title>
+  <title>ADM - LGEID DPS V1.4.5 Stable — Internal Only</title>
   <style>
     :root {
       --bg: #f8f7f6;
@@ -397,7 +397,7 @@
 
 <section id="loginView">
   <div class="login-card">
-    <h1>ADMINHUB</h1>
+    <h1>ADM - LGEID DPS</h1>
     <p class="muted">Internal Administration &amp; Operations</p>
     <form id="loginForm">
       <label for="loginUser">Username</label>
@@ -416,7 +416,7 @@
   <aside class="drawer" id="drawer" aria-label="Navigasi Utama">
     <div class="drawer-brand">
       <div>
-        <div class="logo">ADMINHUB</div>
+        <div class="logo">ADM - LGEID DPS</div>
         <div class="ver">v1.4.5 Stable • Auto-Sync Master</div>
       </div>
       <button class="drawer-close" id="drawerCloseBtn" aria-label="Tutup menu">✕</button>
@@ -635,13 +635,57 @@
     el.className = 'msg ' + (isErr ? 'err' : 'ok');
   }
 
-  function logout() {
+  const IDLE_LIMIT_MS = 30 * 60 * 1000; // 30 menit
+  let idleTimer = null;
+
+  function resetIdleTimer() {
+    if (!token) return;
+    localStorage.setItem('ah_last_activity', String(Date.now()));
+    if (idleTimer) clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => {
+      if (token) {
+        logout('Sesi berakhir otomatis karena tidak ada aktivitas lebih dari 30 menit.');
+      }
+    }, IDLE_LIMIT_MS);
+  }
+
+  function startIdleWatcher() {
+    const events = ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click'];
+    events.forEach(ev => window.addEventListener(ev, resetIdleTimer, { passive: true }));
+    const last = Number(localStorage.getItem('ah_last_activity') || Date.now());
+    if (Date.now() - last > IDLE_LIMIT_MS) {
+      logout('Sesi berakhir otomatis karena tidak ada aktivitas lebih dari 30 menit.');
+      return false;
+    }
+    resetIdleTimer();
+    return true;
+  }
+
+  function logout(reasonMsg = '') {
     if (token) fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token, action: 'auth.logout' }) }).catch(() => {});
     token = ''; profile = null;
+    if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
     localStorage.removeItem('ah_token');
     localStorage.removeItem('ah_user');
+    localStorage.removeItem('ah_last_activity');
     $('#appView').style.display = 'none';
     $('#loginView').style.display = 'flex';
+    if (reasonMsg && typeof reasonMsg === 'string') {
+      $('#loginErr').textContent = reasonMsg;
+    }
+  }
+
+  function printWithDocName(docNumber) {
+    const prevTitle = document.title;
+    const safeName = String(docNumber || 'DOKUMEN').trim().replace(/[\\/:*?"<>|]+/g, '-');
+    document.title = safeName;
+    const restore = () => {
+      document.title = prevTitle;
+      window.removeEventListener('afterprint', restore);
+    };
+    window.addEventListener('afterprint', restore);
+    window.print();
+    setTimeout(restore, 1500);
   }
 
   function printQuotationLG(docNumber, d, createdAtIso) {
@@ -773,7 +817,7 @@
         </div>
       </div>
     `;
-    window.print();
+    printWithDocName(docNumber);
   }
 
   function printSimpleDocument(title, number, customer, bodyHtml) {
@@ -795,7 +839,7 @@
         <div style="text-align:center;width:180px">Disetujui / Diterima,<br><br><br><u>__________________</u></div>
       </div>
     `;
-    window.print();
+    printWithDocName(number);
   }
 
   function printCalcDepreciation(docNumber, d, createdAtIso) {
@@ -806,7 +850,7 @@
       const isRec = i === recIdx;
       return `<tr style="${isRec ? 'background:#eef6ff;font-weight:700' : ''}">
         <td class="center">${i + 1}</td>
-        <td>${esc(o.model || '-')}${isRec ? ' ★ (Rekomendasi)' : ''}</td>
+        <td>${esc(o.model || '-')}</td>
         <td class="right">${rp2Always(o.price)}</td>
         <td class="right">${rp2Always(o.policy)}</td>
         <td class="right">${rp2Always(o.payable)}</td>
@@ -867,10 +911,7 @@
         <tbody>${optRows}</tbody>
       </table>
 
-      <div class="quo-note" style="margin-top:8px">
-        <strong>Rumus:</strong> Nilai Unit = (1 − a) × Harga Pembelian. Bayar Konsumen = Harga Unit Pengganti − (Nilai Unit + Kebijakan).<br>
-        <strong>Rekomendasi Ekonomis:</strong> ${recIdx >= 0 && opts[recIdx] ? esc(opts[recIdx].model) + ' — Total Bayar ' + rp2Always(opts[recIdx].payable) : '-'}
-      </div>
+
 
       <div class="sig-row" style="margin-top:26px">
         <div class="sig-left">
@@ -886,7 +927,7 @@
         </div>
       </div>
     `;
-    window.print();
+    printWithDocName(docNumber);
   }
 
   async function enterApp() {
@@ -905,6 +946,7 @@
       $('#navAudit').style.display = showAudit ? '' : 'none';
       $('#navUsers').style.display = showUsers ? '' : 'none';
       $('#navGroupSystem').style.display = (showAudit || showUsers) ? '' : 'none';
+      if (!startIdleWatcher()) return;
       await loadMaster(true);
       renderPage('dashboard');
     } catch (e) {
@@ -930,7 +972,7 @@
       users: 'Manajemen User'
     };
     const titleEl = $('#topbarTitle');
-    if (titleEl) titleEl.textContent = pageTitles[page] || 'ADMINHUB';
+    if (titleEl) titleEl.textContent = pageTitles[page] || 'ADM - LGEID DPS';
 
     const c = $('#pageContent');
     c.innerHTML = '<div class="card muted">Memuat data...</div>';
@@ -1389,23 +1431,80 @@
         const rows = await api('customers.list');
         master.customers = rows;
         updateDatalists();
+        const isSA = profile.role === 'SUPER_ADMIN';
+        let editCustOrig = null;
         c.innerHTML = `
           <div class="card">
-            <h3 style="margin-top:0">Tambah Pelanggan</h3>
-            <form id="custForm" class="form-grid">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <h3 style="margin:0" id="custFormTitle">Tambah Pelanggan</h3>
+              <button type="button" class="secondary" id="custCancelEdit" style="display:none;min-height:34px;padding:4px 10px">Batal Edit</button>
+            </div>
+            <form id="custForm" class="form-grid" style="margin-top:10px">
               <input name="name" placeholder="Nama pelanggan *" required>
               <input name="phone" placeholder="No. Telepon">
               <input name="email" type="email" placeholder="Email (opsional)">
               <input name="address" placeholder="Alamat">
-              <button type="submit">Simpan Pelanggan</button>
+              <button type="submit" id="custSubmitBtn">Simpan Pelanggan</button>
             </form>
           </div>
-          ${makeTable(rows, ['name', 'phone', 'email', 'address', 'created_by'])}`;
-        $('#custForm').addEventListener('submit', async e => {
+          <div class="card table-wrap"><table>
+            <thead><tr><th>Nama</th><th>Telepon</th><th>Email</th><th>Alamat</th><th>Oleh</th>${isSA ? '<th>Aksi</th>' : ''}</tr></thead>
+            <tbody>${rows.length ? rows.map((r, i) => `
+              <tr>
+                <td><strong>${esc(r.name)}</strong></td>
+                <td>${esc(r.phone)}</td>
+                <td>${esc(r.email)}</td>
+                <td>${esc(r.address)}</td>
+                <td>${esc(r.created_by)}</td>
+                ${isSA ? `<td style="display:flex;gap:6px">
+                  <button class="secondary" style="padding:4px 10px;min-height:32px" data-cedit="${i}">Edit</button>
+                  <button class="danger" style="padding:4px 10px;min-height:32px" data-cdel="${i}">Hapus</button>
+                </td>` : ''}
+              </tr>`).join('') : `<tr><td colspan="${isSA ? 6 : 5}" class="muted">Belum ada data.</td></tr>`}
+            </tbody>
+          </table></div>`;
+        const cf = $('#custForm');
+        $('#custCancelEdit').addEventListener('click', () => {
+          editCustOrig = null;
+          cf.reset();
+          $('#custFormTitle').textContent = 'Tambah Pelanggan';
+          $('#custSubmitBtn').textContent = 'Simpan Pelanggan';
+          $('#custCancelEdit').style.display = 'none';
+        });
+        cf.addEventListener('submit', async e => {
           e.preventDefault();
-          await api('customers.add', Object.fromEntries(new FormData(e.target)));
-          showNotice('Pelanggan ditambahkan & siap dipilih di dokumen');
+          const data = Object.fromEntries(new FormData(cf));
+          if (editCustOrig) {
+            await api('customers.update', { original_name: editCustOrig, ...data });
+            showNotice('Data pelanggan diperbarui');
+          } else {
+            await api('customers.add', data);
+            showNotice('Pelanggan ditambahkan & siap dipilih di dokumen');
+          }
           renderPage('customers');
+        });
+        c.querySelectorAll('[data-cedit]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const r = rows[Number(btn.dataset.cedit)];
+            editCustOrig = r.name;
+            cf.name.value = r.name || '';
+            cf.phone.value = r.phone || '';
+            cf.email.value = r.email || '';
+            cf.address.value = r.address || '';
+            $('#custFormTitle').textContent = 'Edit Pelanggan — ' + r.name;
+            $('#custSubmitBtn').textContent = 'Update Pelanggan';
+            $('#custCancelEdit').style.display = '';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        });
+        c.querySelectorAll('[data-cdel]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const r = rows[Number(btn.dataset.cdel)];
+            if (!confirm('Hapus pelanggan "' + r.name + '"?')) return;
+            await api('customers.delete', { name: r.name });
+            showNotice('Pelanggan dihapus: ' + r.name);
+            renderPage('customers');
+          });
         });
         return;
       }
@@ -1415,22 +1514,79 @@
         master.products = rows;
         updateDatalists();
         const canAdd = ['SUPER_ADMIN', 'ADMIN'].includes(profile.role);
+        const isSA = profile.role === 'SUPER_ADMIN';
+        let editProdOrig = null;
         c.innerHTML = (canAdd ? `
           <div class="card">
-            <h3 style="margin-top:0">Tambah Barang / Jasa</h3>
-            <form id="prodForm" class="form-grid">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <h3 style="margin:0" id="prodFormTitle">Tambah Barang / Jasa</h3>
+              <button type="button" class="secondary" id="prodCancelEdit" style="display:none;min-height:34px;padding:4px 10px">Batal Edit</button>
+            </div>
+            <form id="prodForm" class="form-grid" style="margin-top:10px">
               <input name="part_no" placeholder="Kode / Part No *" required>
               <input name="name" placeholder="Nama Barang/Jasa *" required>
               <input name="price" type="number" min="0" placeholder="Harga (Rp) *" required>
-              <button type="submit">Simpan Barang</button>
+              <button type="submit" id="prodSubmitBtn">Simpan Barang</button>
             </form>
-          </div>` : '') + makeTable(rows, ['part_no', 'name', 'price', 'created_by']);
+          </div>` : '') + `
+          <div class="card table-wrap"><table>
+            <thead><tr><th>Part No</th><th>Nama Barang/Jasa</th><th>Harga</th><th>Oleh</th>${isSA ? '<th>Aksi</th>' : ''}</tr></thead>
+            <tbody>${rows.length ? rows.map((r, i) => `
+              <tr>
+                <td><strong>${esc(r.part_no)}</strong></td>
+                <td>${esc(r.name)}</td>
+                <td>${rp(r.price)}</td>
+                <td>${esc(r.created_by)}</td>
+                ${isSA ? `<td style="display:flex;gap:6px">
+                  <button class="secondary" style="padding:4px 10px;min-height:32px" data-pedit="${i}">Edit</button>
+                  <button class="danger" style="padding:4px 10px;min-height:32px" data-pdel="${i}">Hapus</button>
+                </td>` : ''}
+              </tr>`).join('') : `<tr><td colspan="${isSA ? 5 : 4}" class="muted">Belum ada data.</td></tr>`}
+            </tbody>
+          </table></div>`;
         const pf = $('#prodForm');
-        if (pf) pf.addEventListener('submit', async e => {
-          e.preventDefault();
-          await api('products.add', Object.fromEntries(new FormData(pf)));
-          showNotice('Barang/Jasa ditambahkan & siap dipilih di dokumen');
-          renderPage('products');
+        if (pf) {
+          $('#prodCancelEdit').addEventListener('click', () => {
+            editProdOrig = null;
+            pf.reset();
+            $('#prodFormTitle').textContent = 'Tambah Barang / Jasa';
+            $('#prodSubmitBtn').textContent = 'Simpan Barang';
+            $('#prodCancelEdit').style.display = 'none';
+          });
+          pf.addEventListener('submit', async e => {
+            e.preventDefault();
+            const data = Object.fromEntries(new FormData(pf));
+            if (editProdOrig) {
+              await api('products.update', { original_part_no: editProdOrig, ...data });
+              showNotice('Barang/Jasa diperbarui');
+            } else {
+              await api('products.add', data);
+              showNotice('Barang/Jasa ditambahkan & siap dipilih di dokumen');
+            }
+            renderPage('products');
+          });
+        }
+        c.querySelectorAll('[data-pedit]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const r = rows[Number(btn.dataset.pedit)];
+            editProdOrig = r.part_no;
+            pf.part_no.value = r.part_no || '';
+            pf.name.value = r.name || '';
+            pf.price.value = r.price ?? 0;
+            $('#prodFormTitle').textContent = 'Edit Barang / Jasa — ' + r.part_no;
+            $('#prodSubmitBtn').textContent = 'Update Barang';
+            $('#prodCancelEdit').style.display = '';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        });
+        c.querySelectorAll('[data-pdel]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const r = rows[Number(btn.dataset.pdel)];
+            if (!confirm('Hapus barang/jasa "' + r.part_no + ' - ' + r.name + '"?')) return;
+            await api('products.delete', { part_no: r.part_no });
+            showNotice('Barang/Jasa dihapus: ' + r.part_no);
+            renderPage('products');
+          });
         });
         return;
       }
@@ -1439,23 +1595,81 @@
         const rows = await api('models.list');
         master.models = rows;
         updateDatalists();
+        const isSA = profile.role === 'SUPER_ADMIN';
+        let editModelOrig = null;
         c.innerHTML = `
           <div class="card">
-            <h3 style="margin-top:0">Tambah Kode Model</h3>
-            <form id="modelForm" class="form-grid">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <h3 style="margin:0" id="modelFormTitle">Tambah Kode Model</h3>
+              <button type="button" class="secondary" id="modelCancelEdit" style="display:none;min-height:34px;padding:4px 10px">Batal Edit</button>
+            </div>
+            <form id="modelForm" class="form-grid" style="margin-top:10px">
               <input name="model_code" placeholder="Kode Model * (cth: 75UR7550PSC)" required>
               <input name="category" placeholder="Kategori (cth: TV, AC, Kulkas)">
               <input name="brand" value="LG" placeholder="Merek">
               <input name="description" placeholder="Keterangan singkat">
-              <button type="submit">Simpan Kode Model</button>
+              <button type="submit" id="modelSubmitBtn">Simpan Kode Model</button>
             </form>
           </div>
-          ${makeTable(rows, ['model_code', 'category', 'brand', 'description', 'created_by'])}`;
-        $('#modelForm').addEventListener('submit', async e => {
+          <div class="card table-wrap"><table>
+            <thead><tr><th>Kode Model</th><th>Kategori</th><th>Merek</th><th>Keterangan</th><th>Oleh</th>${isSA ? '<th>Aksi</th>' : ''}</tr></thead>
+            <tbody>${rows.length ? rows.map((r, i) => `
+              <tr>
+                <td><strong>${esc(r.model_code)}</strong></td>
+                <td>${esc(r.category)}</td>
+                <td>${esc(r.brand)}</td>
+                <td>${esc(r.description)}</td>
+                <td>${esc(r.created_by)}</td>
+                ${isSA ? `<td style="display:flex;gap:6px">
+                  <button class="secondary" style="padding:4px 10px;min-height:32px" data-medit="${i}">Edit</button>
+                  <button class="danger" style="padding:4px 10px;min-height:32px" data-mdel="${i}">Hapus</button>
+                </td>` : ''}
+              </tr>`).join('') : `<tr><td colspan="${isSA ? 6 : 5}" class="muted">Belum ada data.</td></tr>`}
+            </tbody>
+          </table></div>`;
+        const mf = $('#modelForm');
+        $('#modelCancelEdit').addEventListener('click', () => {
+          editModelOrig = null;
+          mf.reset();
+          mf.brand.value = 'LG';
+          $('#modelFormTitle').textContent = 'Tambah Kode Model';
+          $('#modelSubmitBtn').textContent = 'Simpan Kode Model';
+          $('#modelCancelEdit').style.display = 'none';
+        });
+        mf.addEventListener('submit', async e => {
           e.preventDefault();
-          await api('models.add', Object.fromEntries(new FormData(e.target)));
-          showNotice('Kode Model ditambahkan & siap dipilih di dokumen');
+          const data = Object.fromEntries(new FormData(mf));
+          if (editModelOrig) {
+            await api('models.update', { original_model_code: editModelOrig, ...data });
+            showNotice('Kode Model diperbarui');
+          } else {
+            await api('models.add', data);
+            showNotice('Kode Model ditambahkan & siap dipilih di dokumen');
+          }
           renderPage('models');
+        });
+        c.querySelectorAll('[data-medit]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const r = rows[Number(btn.dataset.medit)];
+            editModelOrig = r.model_code;
+            mf.model_code.value = r.model_code || '';
+            mf.category.value = r.category || '';
+            mf.brand.value = r.brand || 'LG';
+            mf.description.value = r.description || '';
+            $('#modelFormTitle').textContent = 'Edit Kode Model — ' + r.model_code;
+            $('#modelSubmitBtn').textContent = 'Update Kode Model';
+            $('#modelCancelEdit').style.display = '';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        });
+        c.querySelectorAll('[data-mdel]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const r = rows[Number(btn.dataset.mdel)];
+            if (!confirm('Hapus Kode Model "' + r.model_code + '"?')) return;
+            await api('models.delete', { model_code: r.model_code });
+            showNotice('Kode Model dihapus: ' + r.model_code);
+            renderPage('models');
+          });
         });
         return;
       }
@@ -1569,12 +1783,52 @@
               <select name="status"><option>ACTIVE</option><option>INACTIVE</option></select>
               <button type="submit">Simpan User</button>
             </form>
-          </div>` + makeTable(rows, ['username', 'name', 'role', 'status', 'email']);
-        $('#uForm').addEventListener('submit', async e => {
+          </div>
+          <div class="card table-wrap"><table>
+            <thead><tr><th>Username</th><th>Nama</th><th>Role</th><th>Status</th><th>Email</th><th>Aksi</th></tr></thead>
+            <tbody>${rows.length ? rows.map((r, i) => {
+              const isSelf = String(r.username || '').toUpperCase() === String(profile.username || '').toUpperCase();
+              return `<tr>
+                <td><strong>${esc(r.username)}</strong></td>
+                <td>${esc(r.name)}</td>
+                <td><span class="badge">${esc(r.role)}</span></td>
+                <td>${esc(r.status)}</td>
+                <td>${esc(r.email)}</td>
+                <td style="display:flex;gap:6px">
+                  <button class="secondary" style="padding:4px 10px;min-height:32px" data-uedit="${i}">Edit</button>
+                  <button class="danger" style="padding:4px 10px;min-height:32px" data-udel="${i}" ${isSelf ? 'disabled title="Tidak dapat menghapus akun sendiri"' : ''}>Hapus</button>
+                </td>
+              </tr>`;
+            }).join('') : '<tr><td colspan="6" class="muted">Belum ada data user.</td></tr>'}
+            </tbody>
+          </table></div>`;
+        const uf = $('#uForm');
+        uf.addEventListener('submit', async e => {
           e.preventDefault();
-          await api('users.save', Object.fromEntries(new FormData(e.target)));
+          await api('users.save', Object.fromEntries(new FormData(uf)));
           showNotice('Data user tersimpan');
           renderPage('users');
+        });
+        c.querySelectorAll('[data-uedit]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const r = rows[Number(btn.dataset.uedit)];
+            uf.username.value = r.username || '';
+            uf.password.value = '';
+            uf.name.value = r.name || '';
+            uf.email.value = r.email || '';
+            uf.role.value = r.role || 'STAFF';
+            uf.status.value = r.status || 'ACTIVE';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        });
+        c.querySelectorAll('[data-udel]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const r = rows[Number(btn.dataset.udel)];
+            if (!confirm('Hapus user "' + r.username + '"?')) return;
+            await api('users.delete', { username: r.username });
+            showNotice('User dihapus: ' + r.username);
+            renderPage('users');
+          });
         });
       }
     } catch (e) {
